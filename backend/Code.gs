@@ -7,6 +7,7 @@
  */
 const PASSCODE = 'CHANGE-ME';              // the family passcode
 const SHEET_NAME = 'videos';
+const COMMENTS_SHEET = 'comments';
 const THUMB_FOLDER = 'Grover Family Theater thumbnails';
 
 function sheet_() {
@@ -15,11 +16,21 @@ function sheet_() {
   if (!s) { s = ss.insertSheet(SHEET_NAME); s.appendRow(['id', 'title', 'year', 'description', 'thumbnail', 'updated']); }
   return s;
 }
+function commentsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let s = ss.getSheetByName(COMMENTS_SHEET);
+  if (!s) { s = ss.insertSheet(COMMENTS_SHEET); s.appendRow(['video', 'name', 'text', 'time']); }
+  return s;
+}
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function doGet() {
   const v = sheet_().getDataRange().getValues(); v.shift();
-  return json_(v.filter(r => r[0]).map(r => ({ id: r[0], title: r[1], year: r[2], description: r[3], thumbnail: r[4] })));
+  const c = commentsSheet_().getDataRange().getValues(); c.shift();
+  return json_({
+    videos: v.filter(r => r[0]).map(r => ({ id: r[0], title: r[1], year: r[2], description: r[3], thumbnail: r[4] })),
+    comments: c.filter(r => r[0]).map(r => ({ video: r[0], name: r[1], text: r[2], time: r[3] }))
+  });
 }
 
 function doPost(e) {
@@ -27,6 +38,14 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
     if (d.passcode !== PASSCODE) return json_({ ok: false, error: 'Wrong passcode' });
+    if (d.action === 'comment') {
+      if (!/^[\w-]{20,60}$/.test(d.video || '')) return json_({ ok: false, error: 'Bad video id' });
+      const name = String(d.name || '').trim().slice(0, 40), text = String(d.text || '').trim().slice(0, 1500);
+      if (!name || !text) return json_({ ok: false, error: 'Please enter your name and a comment' });
+      const now = new Date();
+      commentsSheet_().appendRow([d.video, name, text, now]);
+      return json_({ ok: true, comment: { video: d.video, name, text, time: now } });
+    }
     if (!/^[\w-]{20,60}$/.test(d.id || '')) return json_({ ok: false, error: 'Bad video id' });
     const title = String(d.title || '').slice(0, 120), year = String(d.year || '').slice(0, 30),
           description = String(d.description || '').slice(0, 2000);

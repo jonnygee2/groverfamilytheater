@@ -27,7 +27,11 @@
   // Family edits saved in the Google Sheet override videos.json
   const overlay = list => (list||[]).forEach(o => { const v=videos.find(x=>x.id===o.id); if(!v) return;
     ['title','year','description','thumbnail'].forEach(k => { if(o[k]) v[k]=o[k]; }); });
-  if (C.EDIT_URL) { try { overlay(await (await fetch(C.EDIT_URL)).json()); } catch(e){ console.warn('Edits unavailable', e); } }
+  let comments = [];
+  if (C.EDIT_URL) { try {
+    const d = await (await fetch(C.EDIT_URL)).json();
+    overlay(Array.isArray(d) ? d : d.videos); comments = (d && d.comments) || [];
+  } catch(e){ console.warn('Edits unavailable', e); } }
 
   videos.forEach(v => v.collection = v.collection || decade(v.year));
   const sortVideos = () => videos.sort((a,b)=> (a.year||'').localeCompare(b.year||'') || a.title.localeCompare(b.title));
@@ -84,8 +88,41 @@
     $('player').innerHTML = `<iframe src="https://drive.google.com/file/d/${v.id}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
     $('mTitle').textContent = v.title; $('mMeta').textContent = v.year||'';
     $('mDesc').textContent = v.description||''; $('mOpen').href = `https://drive.google.com/file/d/${v.id}/view`;
-    $('modal').hidden = false; document.body.style.overflow='hidden'; showEditUi();
+    $('modal').hidden = false; document.body.style.overflow='hidden'; showEditUi(); showComments();
   }
+  // ---- comments (hosted site only; stored in the Google Sheet) ----
+  function lsGet(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
+  function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function addCommentEl(c){
+    const d=document.createElement('div'); d.className='cmt';
+    const t=new Date(c.time), when=isNaN(t)?'':t.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+    d.innerHTML='<b></b><small></small><p></p>';
+    d.querySelector('b').textContent=c.name; d.querySelector('small').textContent=when; d.querySelector('p').textContent=c.text;
+    $('cList').appendChild(d);
+  }
+  function showComments(){
+    $('comments').hidden=!remote; if(!remote||!cur) return;
+    $('cList').innerHTML=''; $('cMsg').textContent='';
+    const mine=comments.filter(c=>c.video===cur.id);
+    mine.forEach(addCommentEl);
+    if(!mine.length){ const p=document.createElement('p'); p.className='none'; p.textContent='No comments yet. Be the first to share a memory.'; $('cList').appendChild(p); }
+    $('cName').value=lsGet('gft-name'); $('cText').value='';
+    $('cPass').value=lsGet('gft-pass'); $('cPass').hidden=!!$('cPass').value;
+  }
+  $('cPost').onclick = async () => {
+    const name=$('cName').value.trim(), text=$('cText').value.trim(), pass=$('cPass').value;
+    if(!pass){ $('cPass').hidden=false; $('cMsg').textContent='Enter the family passcode.'; return; }
+    if(!name||!text){ $('cMsg').textContent='Please add your name and a comment.'; return; }
+    $('cMsg').textContent='Posting…'; $('cPost').disabled=true;
+    try{
+      const r=await (await fetch(C.EDIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'comment',passcode:pass,video:cur.id,name,text})})).json();
+      if(!r.ok) throw new Error(r.error||'failed');
+      lsSet('gft-pass',pass); lsSet('gft-name',name);
+      comments.push(r.comment); showComments();
+    }catch(e){ $('cMsg').textContent='Could not post: '+(e&&e.message||'error'); }
+    $('cPost').disabled=false;
+  };
+
   function close(){ cur=null; $('modal').hidden = true; $('player').innerHTML=''; document.body.style.overflow=''; }
   $('close').onclick = close;
   $('modal').onclick = e => { if(e.target.id==='modal') close(); };

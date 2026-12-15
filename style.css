@@ -47,3 +47,11 @@ body.no-hero main{padding-top:100px;margin-top:0}
 .pastebox b{display:block;margin-bottom:4px}.pastebox span{color:#9a9aa0;font-size:.9rem;line-height:1.4}
 kbd{background:#3a3a3c;border-radius:5px;padding:1px 6px;font:inherit;font-size:.85em;color:#fff}
 #hint{color:#9a9aa0;font-size:.9rem;margin:10px 0 0!important}
+
+#comments{margin:22px 0 8px;border-top:1px solid #38383a;padding-top:18px}
+#comments h3{font-size:1.15rem;margin-bottom:12px}
+#comments input,#comments textarea{display:block;width:100%;margin-bottom:10px;padding:11px 14px;border-radius:12px;border:0;background:#2c2c2e;color:#fff;font:inherit}
+#cList{margin-bottom:14px;max-height:240px;overflow-y:auto}
+.cmt{background:#2c2c2e;border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.cmt b{margin-right:8px}.cmt small{color:#9a9aa0}.cmt p{margin:6px 0 0!important;white-space:pre-wrap}
+#cList .none{color:#9a9aa0;margin:0!important}#cMsg{color:#9a9aa0;margin-left:6px}

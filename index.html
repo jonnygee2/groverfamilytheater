@@ -46,6 +46,14 @@
       </div>
       <button class="btn info" id="eBtn" hidden>✎ Edit details</button>
       <p id="hint" hidden>Tip: with this window open, paste an image (Ctrl/⌘+V) to set the thumbnail.</p>
+      <section id="comments" hidden>
+        <h3>Memories &amp; thoughts</h3>
+        <div id="cList"></div>
+        <input id="cName" placeholder="Your name" maxlength="40">
+        <textarea id="cText" rows="3" placeholder="Share a memory or thought about this video…" maxlength="1500"></textarea>
+        <input id="cPass" type="password" placeholder="Family passcode" hidden>
+        <button class="btn play" id="cPost">Post</button><span id="cMsg"></span>
+      </section>
       <a id="mOpen" target="_blank" rel="noopener">Open in Google Drive ↗</a>
     </div>
   </div>
