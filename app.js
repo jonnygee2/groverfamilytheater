@@ -1,6 +1,8 @@
 (async function(){
   const C = window.CONFIG, $ = id => document.getElementById(id);
-  const thumb = (v,w=800) => v.thumbnail ? encodeURI(v.thumbnail) : `https://drive.google.com/thumbnail?id=${v.id}&sz=w${w}`;
+  const safeUrl = u => (typeof u==='string' && /^(thumbs\/|\/_blob\/|https:\/\/drive\.google\.com\/)[\w\-./:?=&%]*$/.test(u)) ? u : '';
+  const thumb = (v,w=800) => safeUrl(v.thumbnail) || `https://drive.google.com/thumbnail?id=${v.id}&sz=w${w}`;
+  const GRAD = 'linear-gradient(135deg,#34507a,#14182b)';
 
   // "1988-1989 Moving to Tuscon.mp4" -> {year:"1988–1989", title:"Moving to Tuscon"}
   function fromFilename(name){
@@ -10,9 +12,8 @@
   }
   const decade = y => { const m=(y||'').match(/(19|20)\d\d/); return m ? `The ${m[0].slice(0,3)}0s` : 'More Videos'; };
 
-  let manual = [];
-  try { manual = await (await fetch('videos.json',{cache:'no-cache'})).json(); } catch(e){}
-  let videos = manual.slice();
+  let videos = [];
+  try { videos = await (await fetch('videos.json',{cache:'no-cache'})).json(); } catch(e){}
 
   if (C.API_KEY) {
     try {
@@ -20,24 +21,29 @@
       const r = await (await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&fields=files(id,name)&orderBy=name&key=${C.API_KEY}`)).json();
       const known = new Set(videos.map(v=>v.id));
       (r.files||[]).forEach(f => { if(!known.has(f.id)) videos.push({id:f.id, ...fromFilename(f.name), description:''}); });
-    } catch(e){ console.warn('Drive listing failed; using videos.json only', e); }
+    } catch(e){ console.warn('Drive listing failed', e); }
   }
 
+  // Family edits saved in the Google Sheet override videos.json
+  const overlay = list => (list||[]).forEach(o => { const v=videos.find(x=>x.id===o.id); if(!v) return;
+    ['title','year','description','thumbnail'].forEach(k => { if(o[k]) v[k]=o[k]; }); });
+  if (C.EDIT_URL) { try { overlay(await (await fetch(C.EDIT_URL)).json()); } catch(e){ console.warn('Edits unavailable', e); } }
+
   videos.forEach(v => v.collection = v.collection || decade(v.year));
-  videos.sort((a,b)=> (a.year||'').localeCompare(b.year||'') || a.title.localeCompare(b.title));
+  const sortVideos = () => videos.sort((a,b)=> (a.year||'').localeCompare(b.year||'') || a.title.localeCompare(b.title));
+  sortVideos();
 
   if (!videos.length) { $('status').textContent = 'No videos yet.'; return; }
   $('status').remove();
 
   function card(v){
     const b = document.createElement('button'); b.className='card';
-    b.innerHTML = `<div class="thumb" style="background-image:url('${thumb(v)}'),linear-gradient(135deg,#34507a,#14182b)"><span></span></div>
-      <div class="cap"><b></b><small></small><p></p></div>`;
+    b.innerHTML = `<div class="thumb"><span></span></div><div class="cap"><b></b><small></small><p></p></div>`;
+    b.querySelector('.thumb').style.backgroundImage = `url('${thumb(v)}'),${GRAD}`;
     b.querySelector('span').textContent = v.title;
     b.querySelector('b').textContent = v.title;
     b.querySelector('small').textContent = v.year || '';
     b.querySelector('p').textContent = v.description || '';
-    // If the thumbnail fails to load, the gradient + title remain.
     b.onclick = () => open(v);
     return b;
   }
@@ -59,7 +65,7 @@
   const feat = videos.find(v=>v.featured) || videos[0];
   function paintHero(){
     $('hero').hidden = !!$('search').value.trim();
-    $('heroArt').style.backgroundImage = `url('${thumb(feat,1600)}'),linear-gradient(135deg,#34507a,#14182b)`;
+    $('heroArt').style.backgroundImage = `url('${thumb(feat,1600)}'),${GRAD}`;
     $('heroTitle').textContent = feat.title;
     $('heroMeta').textContent = feat.year || '';
     $('heroDesc').textContent = feat.description || '';
@@ -67,13 +73,18 @@
   paintHero();
   $('heroPlay').onclick = $('heroInfo').onclick = () => open(feat);
 
-  let cur=null;
+  // ---- editing: via the Google Sheet backend (hosted site) or the artifact's own db ----
+  let db = null, assets = null, pending = null, cur = null;
+  const remote = !!C.EDIT_URL;
+  const canEdit = () => remote || !!db;
+  function showEditUi(){ if(!cur) return; $('eBtn').hidden = !canEdit() || !$('editBox').hidden; $('hint').hidden = $('eBtn').hidden; }
+
   function open(v){
-    cur=v; $('editBox').hidden=true; $('eBtn').hidden=!db; $('hint').hidden=!db; $('eMsg').textContent='';
+    cur=v; $('editBox').hidden=true; $('eMsg').textContent=''; pending=null; $('ePrev').hidden=true;
     $('player').innerHTML = `<iframe src="https://drive.google.com/file/d/${v.id}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
     $('mTitle').textContent = v.title; $('mMeta').textContent = v.year||'';
     $('mDesc').textContent = v.description||''; $('mOpen').href = `https://drive.google.com/file/d/${v.id}/view`;
-    $('modal').hidden = false; document.body.style.overflow='hidden';
+    $('modal').hidden = false; document.body.style.overflow='hidden'; showEditUi();
   }
   function close(){ cur=null; $('modal').hidden = true; $('player').innerHTML=''; document.body.style.overflow=''; }
   $('close').onclick = close;
@@ -88,47 +99,60 @@
   }
   $('search').oninput = refresh;
 
-  // Editing (only where the page has a database, i.e. in the Claude artifact)
-  let db = null, assets = null, pending = null;
   function showPrev(f){ $('ePrev').src=URL.createObjectURL(f); $('ePrev').hidden=false; }
   document.addEventListener('paste', e => {
-    if(!cur || !db) return;
+    if(!cur || !canEdit()) return;
     const f=[...(e.clipboardData?.files||[])].find(x=>x.type.startsWith('image/'));
     if(!f) return;
     e.preventDefault();
     if($('editBox').hidden) $('eBtn').click();
     pending=f; showPrev(f); $('hint').hidden=true; $('eMsg').textContent='Image pasted. Now click Save.';
   });
-  $('eFile').onchange=()=>{const f=$('eFile').files[0]; if(f){ pending=null;showPrev(f);}};
+  $('eFile').onchange=()=>{ const f=$('eFile').files[0]; if(f){ pending=null; showPrev(f); } };
+
   $('eBtn').onclick = () => {
     $('eTitle').value=cur.title||''; $('eYear').value=cur.year||''; $('eDesc').value=cur.description||'';
-    $('editBox').hidden=false; $('eBtn').hidden=true;
+    $('ePass').hidden = !remote; if(remote){ try{ $('ePass').value = localStorage.getItem('gft-pass')||''; }catch(e){} }
+    $('editBox').hidden=false; $('eBtn').hidden=true; $('hint').hidden=true;
   };
+
+  // Shrink an image to a 1280px-wide JPEG and return a data URL
+  function toJpeg(file){ return new Promise((res,rej)=>{
+    const img=new Image(); img.onload=()=>{ const s=Math.min(1,1280/img.width), c=document.createElement('canvas');
+      c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      res(c.toDataURL('image/jpeg',.85)); }; img.onerror=rej; img.src=URL.createObjectURL(file); }); }
+
   $('eSave').onclick = async () => {
     const data={title:$('eTitle').value.trim()||cur.title, year:$('eYear').value.trim(), description:$('eDesc').value.trim()};
     const f=pending||$('eFile').files[0];
-    if(f){
-      if(!assets){ $('eMsg').textContent='Uploads are only available to the owner/editors.'; return; }
-      try{ $('eMsg').textContent='Uploading…'; const a=await assets.upload(f); data.thumbnail=a.url; data.thumbnailAsset=a.id; }
-      catch(e){ $('eMsg').textContent='Upload failed: '+(e&&e.message||'error'); return; }
-    }
     $('eMsg').textContent='Saving…';
     try{
-      await db.doc('videos/'+cur.id).set(data);
-      Object.assign(cur,data); $('eFile').value=''; pending=null; $('ePrev').hidden=true; $('mTitle').textContent=cur.title; $('mMeta').textContent=cur.year; $('mDesc').textContent=cur.description;
-      $('editBox').hidden=true; $('eBtn').hidden=false; $('eMsg').textContent=''; refresh(); paintHero();
-    }catch(e){ $('eMsg').textContent='Could not save (only the owner/editors can).'; }
+      if(remote){
+        const pass=$('ePass').value; if(!pass){ $('eMsg').textContent='Enter the family passcode.'; return; }
+        const body={passcode:pass,id:cur.id,...data}; if(f) body.image=await toJpeg(f);
+        const r=await (await fetch(C.EDIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)})).json();
+        if(!r.ok) throw new Error(r.error||'failed');
+        try{ localStorage.setItem('gft-pass',pass); }catch(e){}
+        Object.assign(cur, r.video);
+      } else {
+        if(f){ if(!assets){ $('eMsg').textContent='Uploads are only available to the owner/editors.'; return; }
+          const a=await assets.upload(f); data.thumbnail=a.url; data.thumbnailAsset=a.id; }
+        await db.doc('videos/'+cur.id).set(data); Object.assign(cur,data);
+      }
+      $('eFile').value=''; pending=null; $('ePrev').hidden=true;
+      $('mTitle').textContent=cur.title; $('mMeta').textContent=cur.year; $('mDesc').textContent=cur.description;
+      $('editBox').hidden=true; $('eMsg').textContent=''; showEditUi(); sortVideos(); refresh(); paintHero();
+    }catch(e){ $('eMsg').textContent='Could not save: '+(e&&e.message||'error'); }
   };
+
   try{
-    if (window.claude && claude.use) claude.use('assets').then(a=>{assets=a;}).catch(()=>{});
-    if (window.claude && claude.use) claude.use('db').then(d=>{
-      if(!d) return; db=d;
-      if(cur){ $('eBtn').hidden=false; $('hint').hidden=false; }
-      db.collection('videos').onSnapshot(snap=>{
-        snap.docs.forEach(doc=>{ const v=videos.find(x=>x.id===doc.id); if(v) Object.assign(v,doc.data()); });
-        refresh(); paintHero();
-      });
-    }).catch(()=>{});
+    if (!remote && window.claude && claude.use){
+      claude.use('assets').then(a=>{assets=a;}).catch(()=>{});
+      claude.use('db').then(d=>{
+        if(!d) return; db=d; showEditUi();
+        db.collection('videos').onSnapshot(snap=>{ overlay(snap.docs.map(x=>({id:x.id,...x.data()}))); refresh(); paintHero(); });
+      }).catch(()=>{});
+    }
   }catch(e){}
-  render(videos);
+  refresh();
 })();

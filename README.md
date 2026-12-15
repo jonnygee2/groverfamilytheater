@@ -18,3 +18,8 @@ Push these files to a repo -> Settings -> Pages -> deploy from `main` / root.
 
 ## Thumbnails
 Save a still image in `thumbs/` and set `"thumbnail": "thumbs/<file>.png"` on the video in `videos.json`.
+
+## Letting family edit titles, descriptions and thumbnails
+See `backend/Code.gs` (setup steps are in its header). Deploy it as a Google Apps Script web app on a Google Sheet,
+set a family `PASSCODE`, then paste the web app URL into `EDIT_URL` in `config.js`. Anyone with the passcode can then
+click **Edit details** on a video. Edits are stored in the Sheet and override `videos.json`.
