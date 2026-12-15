@@ -66,16 +66,35 @@
     if (!list.length) rows.innerHTML = '<p style="padding:100px 0;color:#aaa">No matches.</p>';
   }
 
-  const feat = videos.find(v=>v.featured) || videos[0];
+  let heroIdx = Math.max(0, videos.findIndex(v=>v.featured));
+  let heroTimer = null;
+  const feat = () => videos[heroIdx];
   function paintHero(){
+    const f = feat();
     $('hero').hidden = !!$('search').value.trim();
-    $('heroArt').style.backgroundImage = `url('${thumb(feat,1600)}'),${GRAD}`;
-    $('heroTitle').textContent = feat.title;
-    $('heroMeta').textContent = feat.year || '';
-    $('heroDesc').textContent = feat.description || '';
+    $('heroArt').style.backgroundImage = `url('${thumb(f,1600)}'),${GRAD}`;
+    $('heroTitle').textContent = f.title;
+    $('heroMeta').textContent = f.year || '';
+    $('heroDesc').textContent = f.description || '';
+    document.querySelectorAll('#heroDots button').forEach((d,i)=>d.classList.toggle('on', i===heroIdx));
   }
-  paintHero();
-  $('heroPlay').onclick = $('heroInfo').onclick = () => open(feat);
+  function nextHero(step=1){
+    const h = $('hero'); h.classList.add('fade');
+    setTimeout(()=>{ heroIdx=(heroIdx+step+videos.length)%videos.length; paintHero(); h.classList.remove('fade'); }, 350);
+  }
+  function startHero(){
+    clearInterval(heroTimer);
+    if (videos.length < 2) return;
+    heroTimer = setInterval(()=>{ if(!document.hidden && $('modal').hidden && !$('hero').hidden) nextHero(); }, 10000);
+  }
+  const dots = $('heroDots');
+  videos.forEach((v,i)=>{ const b=document.createElement('button'); b.setAttribute('aria-label','Show '+v.title);
+    b.onclick=()=>{ if(i===heroIdx) return; clearInterval(heroTimer); $('hero').classList.add('fade');
+      setTimeout(()=>{ heroIdx=i; paintHero(); $('hero').classList.remove('fade'); startHero(); },350); };
+    dots.appendChild(b); });
+  if (videos.length < 2) dots.hidden = true;
+  paintHero(); startHero();
+  $('heroPlay').onclick = $('heroInfo').onclick = () => open(feat());
 
   // ---- editing: via the Google Sheet backend (hosted site) or the artifact's own db ----
   let db = null, assets = null, pending = null, cur = null;
