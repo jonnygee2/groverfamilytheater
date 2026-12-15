@@ -13,13 +13,15 @@
     "title": "Christmas",
     "year": "2000",
     "collection": "The 2000s",
-    "description": "Add a short description here: who is in it, where it was filmed, what happens."
+    "description": "Add a short description here: who is in it, where it was filmed, what happens.",
+    "thumbnail": "thumbs/christmas.png"
   },
   {
     "id": "1_fLjlxpcmAhscRMX8uIymQCWnuW2uS_D",
     "title": "Summer Trip",
     "year": "1988–1989",
     "collection": "The 1980s",
-    "description": "Add a short description here: who is in it, where it was filmed, what happens."
+    "description": "Add a short description here: who is in it, where it was filmed, what happens.",
+    "thumbnail": "thumbs/summer-trip.png"
   }
 ]
