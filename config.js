@@ -1,0 +1,10 @@
+// Settings for the site.
+window.CONFIG = {
+  // The Google Drive folder that holds the videos.
+  FOLDER_ID: "1yukB6kjFMl4OZBJb26RKq-Z-ycYGB0M0",
+
+  // OPTIONAL: a Google API key (Drive API enabled) lets the site list the folder
+  // automatically, so new uploads appear with no editing. Leave "" to use videos.json only.
+  // Restrict the key to your site's URL in Google Cloud Console.
+  API_KEY: ""
+};

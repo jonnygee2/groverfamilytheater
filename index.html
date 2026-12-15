@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grover Family Theater</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="nav">
+  <div class="brand">Grover Family Theater</div>
+  <input id="search" type="search" placeholder="Search titles, years, people…" aria-label="Search">
+</header>
+
+<section id="hero" hidden>
+  <div class="hero-art" id="heroArt"></div>
+  <div class="hero-text">
+    <div class="kicker">Featured</div>
+    <h1 id="heroTitle"></h1>
+    <p class="meta" id="heroMeta"></p>
+    <p id="heroDesc"></p>
+    <button class="btn play" id="heroPlay">▶ Play</button>
+    <button class="btn info" id="heroInfo">ⓘ More info</button>
+  </div>
+</section>
+
+<main id="rows"></main>
+<p id="status">Loading videos…</p>
+
+<div id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true">
+    <button id="close" aria-label="Close">✕</button>
+    <div class="player" id="player"></div>
+    <div class="modal-info">
+      <h2 id="mTitle"></h2>
+      <p class="meta" id="mMeta"></p>
+      <p id="mDesc"></p>
+      <div id="editBox" hidden>
+        <input id="eTitle" placeholder="Title"><input id="eYear" placeholder="Year (e.g. 1988–1989)">
+        <div class="pastebox"><b>📋 Paste a thumbnail</b><span>Copy an image (screenshot or a frame from the video), then press <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>⌘</kbd>+<kbd>V</kbd> on Mac) anywhere on this window.</span></div>
+        <label class="up">…or choose an image file <input type="file" id="eFile" accept="image/*"></label>
+        <img id="ePrev" alt="" hidden>
+        <textarea id="eDesc" rows="4" placeholder="What is this video about? Who is in it?"></textarea>
+        <button class="btn play" id="eSave">Save</button><span id="eMsg"></span>
+      </div>
+      <button class="btn info" id="eBtn" hidden>✎ Edit details</button>
+      <p id="hint" hidden>Tip: with this window open, paste an image (Ctrl/⌘+V) to set the thumbnail.</p>
+      <a id="mOpen" target="_blank" rel="noopener">Open in Google Drive ↗</a>
+    </div>
+  </div>
+</div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
