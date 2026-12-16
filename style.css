@@ -108,3 +108,9 @@ html.fs-on #modal{backdrop-filter:none;overflow:hidden}
 .cedit textarea{margin:8px 0}.warn{color:#ffb454;font-size:.88rem;margin:6px 0 10px!important}
 .btn.sm{padding:8px 18px;font-size:.9rem;margin-right:8px}.btn.del{background:#ff453a;color:#fff}
 .cedit .emsg,.cconfirm .emsg{color:#9a9aa0;font-size:.85rem}
+
+.thumb{position:relative}
+.dur{position:absolute;right:10px;bottom:10px;font-style:normal;font-size:.78rem;font-weight:600;background:#000b;padding:3px 8px;border-radius:7px;letter-spacing:.3px}
+/* keep our buttons clear of Google's pop-out icon, which sits in the player's top-right corner */
+#close{right:auto;left:14px}
+#fsExit{right:auto;left:calc(10px + env(safe-area-inset-left))}

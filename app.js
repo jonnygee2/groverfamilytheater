@@ -2,6 +2,9 @@
   const C = window.CONFIG, $ = id => document.getElementById(id);
   const safeUrl = u => (typeof u==='string' && /^(thumbs\/|\/_blob\/|https:\/\/drive\.google\.com\/)[\w\-./:?=&%]*$/.test(u)) ? u : '';
   const thumb = (v,w=800) => safeUrl(v.thumbnail) || `https://drive.google.com/thumbnail?id=${v.id}&sz=w${w}`;
+  const clock = n => { n=Math.round(n); const h=Math.floor(n/3600), m=Math.floor(n%3600/60), s=n%60; return h ? `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` : `${m}:${String(s).padStart(2,'0')}`; };
+  const hm = n => { n=Math.round(n/60); const h=Math.floor(n/60), m=n%60; return h ? `${h}h ${m}m` : `${m}m`; };
+  const meta = v => [v.year, v.duration ? hm(v.duration) : ''].filter(Boolean).join(' · ');
   const GRAD = 'linear-gradient(135deg,#34507a,#14182b)';
 
   // "1988-1989 Moving to Tuscon.mp4" -> {year:"1988–1989", title:"Moving to Tuscon"}
@@ -42,11 +45,12 @@
 
   function card(v){
     const b = document.createElement('button'); b.className='card';
-    b.innerHTML = `<div class="thumb"><span></span></div><div class="cap"><b></b><small></small><p></p></div>`;
+    b.innerHTML = `<div class="thumb"><span></span><i class="dur"></i></div><div class="cap"><b></b><small></small><p></p></div>`;
+    const du=b.querySelector('.dur'); if(v.duration) du.textContent=clock(v.duration); else du.remove();
     b.querySelector('.thumb').style.backgroundImage = `url('${thumb(v)}'),${GRAD}`;
     b.querySelector('span').textContent = v.title;
     b.querySelector('b').textContent = v.title;
-    b.querySelector('small').textContent = v.year || '';
+    b.querySelector('small').textContent = meta(v);
     b.querySelector('p').textContent = v.description || '';
     b.onclick = () => open(v);
     return b;
@@ -74,7 +78,7 @@
     $('hero').hidden = !!$('search').value.trim();
     $('heroArt').style.backgroundImage = `url('${thumb(f,1600)}'),${GRAD}`;
     $('heroTitle').textContent = f.title;
-    $('heroMeta').textContent = f.year || '';
+    $('heroMeta').textContent = meta(f);
     $('heroDesc').textContent = f.description || '';
     document.querySelectorAll('#heroDots button').forEach((d,i)=>d.classList.toggle('on', i===heroIdx));
   }
@@ -105,7 +109,7 @@
   function open(v){
     cur=v; $('editBox').hidden=true; $('eMsg').textContent=''; pending=null; $('ePrev').hidden=true;
     $('frameHost').innerHTML = `<iframe src="https://drive.google.com/file/d/${v.id}/preview" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>`;
-    $('mTitle').textContent = v.title; $('mMeta').textContent = v.year||'';
+    $('mTitle').textContent = v.title; $('mMeta').textContent = meta(v);
     $('mDesc').textContent = v.description||''; $('mOpen').href = `https://drive.google.com/file/d/${v.id}/view`;
     $('modal').hidden = false; document.body.style.overflow='hidden'; showEditUi(); showComments(); wake();
   }
@@ -291,7 +295,7 @@
         await db.doc('videos/'+cur.id).set(data); Object.assign(cur,data);
       }
       $('eFile').value=''; pending=null; $('ePrev').hidden=true;
-      $('mTitle').textContent=cur.title; $('mMeta').textContent=cur.year; $('mDesc').textContent=cur.description;
+      $('mTitle').textContent=cur.title; $('mMeta').textContent=meta(cur); $('mDesc').textContent=cur.description;
       $('editBox').hidden=true; $('eMsg').textContent=''; showEditUi(); sortVideos(); refresh(); paintHero();
     }catch(e){ $('eMsg').textContent='Could not save: '+(e&&e.message||'error'); }
   };
