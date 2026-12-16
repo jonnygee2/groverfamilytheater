@@ -104,10 +104,11 @@
 
   function open(v){
     cur=v; $('editBox').hidden=true; $('eMsg').textContent=''; pending=null; $('ePrev').hidden=true;
-    $('player').innerHTML = `<iframe src="https://drive.google.com/file/d/${v.id}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+    $('frameHost').innerHTML = `<iframe src="https://drive.google.com/file/d/${v.id}/preview" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>`;
     $('mTitle').textContent = v.title; $('mMeta').textContent = v.year||'';
     $('mDesc').textContent = v.description||''; $('mOpen').href = `https://drive.google.com/file/d/${v.id}/view`;
     $('modal').hidden = false; document.body.style.overflow='hidden'; showEditUi(); showComments();
+    if (phone()) enterFull();
   }
   // ---- comments (hosted site only; stored in the Google Sheet) ----
   function lsGet(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
@@ -142,7 +143,34 @@
     $('cPost').disabled=false;
   };
 
-  function close(){ cur=null; $('modal').hidden = true; $('player').innerHTML=''; document.body.style.overflow=''; }
+  // ---- full screen: native where the browser allows it, otherwise a CSS full-screen overlay ----
+  const player = $('player');
+  const isFull = () => player.classList.contains('fs') || document.fullscreenElement === player || document.webkitFullscreenElement === player;
+  async function enterFull(){
+    if (isFull()) return;
+    const req = player.requestFullscreen || player.webkitRequestFullscreen;
+    if (req) {
+      try {
+        await req.call(player);
+        try { await screen.orientation.lock('landscape'); } catch(e){}
+        return;
+      } catch(e){}
+    }
+    // iPhone Safari and others: cover the whole screen with CSS (rotated when the phone is upright)
+    player.classList.add('fs'); $('fsExit').hidden = false; document.documentElement.classList.add('fs-on');
+  }
+  function exitFull(){
+    try { screen.orientation.unlock(); } catch(e){}
+    if (document.fullscreenElement || document.webkitFullscreenElement) { try { (document.exitFullscreen||document.webkitExitFullscreen).call(document); } catch(e){} }
+    player.classList.remove('fs'); $('fsExit').hidden = true; document.documentElement.classList.remove('fs-on');
+  }
+  $('fsBtn').onclick = enterFull;
+  $('fsExit').onclick = exitFull;
+  document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement) { try{ screen.orientation.unlock(); }catch(e){} } });
+  document.addEventListener('keydown', e => { if(e.key==='Escape' && player.classList.contains('fs')) exitFull(); });
+  const phone = () => matchMedia('(pointer:coarse) and (max-width:900px), (pointer:coarse) and (max-height:500px)').matches;
+
+  function close(){ exitFull(); cur=null; $('modal').hidden = true; $('frameHost').innerHTML=''; document.body.style.overflow=''; }
   $('close').onclick = close;
   $('modal').onclick = e => { if(e.target.id==='modal') close(); };
   document.addEventListener('keydown', e => { if(e.key==='Escape') close(); });
