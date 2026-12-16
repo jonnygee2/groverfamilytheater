@@ -9,5 +9,5 @@ window.CONFIG = {
   API_KEY: "",
 
   // URL of the Google Apps Script web app (see backend/Code.gs). Lets family edit titles, descriptions and thumbnails.
-  EDIT_URL: ""
+  EDIT_URL: "https://script.google.com/macros/s/AKfycbxekDmMhXR2lGvE9H0kmkjozyc-3-E9PWJ6SKqRfgrvZlOQrpq8YpDPyQOHp-KDsY08Eg/exec"
 };
