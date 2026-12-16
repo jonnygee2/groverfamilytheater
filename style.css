@@ -90,3 +90,10 @@ html.fs-on #modal{backdrop-filter:none;overflow:hidden}
   #modal:not([hidden]) .modal-info,#modal:not([hidden]) #fsBtn{display:none}
   #modal:not([hidden]) #close{z-index:160}
 }
+
+/* auto-hiding buttons in full screen */
+#tapZone{display:none;position:absolute;top:0;left:0;right:0;height:64px;z-index:4}
+.player.fs #tapZone,.player:fullscreen #tapZone{display:block}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:600px){#modal:not([hidden]) #tapZone{display:block}}
+#close,#fsExit{transition:opacity .4s}
+#modal.idle #close,#modal.idle #fsExit{opacity:0;pointer-events:none}

@@ -107,7 +107,7 @@
     $('frameHost').innerHTML = `<iframe src="https://drive.google.com/file/d/${v.id}/preview" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>`;
     $('mTitle').textContent = v.title; $('mMeta').textContent = v.year||'';
     $('mDesc').textContent = v.description||''; $('mOpen').href = `https://drive.google.com/file/d/${v.id}/view`;
-    $('modal').hidden = false; document.body.style.overflow='hidden'; showEditUi(); showComments();
+    $('modal').hidden = false; document.body.style.overflow='hidden'; showEditUi(); showComments(); wake();
   }
   // ---- comments (hosted site only; stored in the Google Sheet) ----
   function lsGet(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
@@ -145,7 +145,7 @@
   // ---- full screen: native where the browser allows it, otherwise a CSS full-screen overlay ----
   const player = $('player');
   const isFull = () => player.classList.contains('fs') || document.fullscreenElement === player || document.webkitFullscreenElement === player;
-  async function enterFull(){
+  let enterFull = async function(){
     if (isFull()) return;
     const req = player.requestFullscreen || player.webkitRequestFullscreen;
     if (req) {
@@ -157,17 +157,33 @@
     }
     // iPhone Safari and others: cover the whole screen with CSS (rotated when the phone is upright)
     player.classList.add('fs'); $('fsExit').hidden = false; document.documentElement.classList.add('fs-on');
-  }
-  function exitFull(){
+  };
+  let exitFull = function(){
     try { screen.orientation.unlock(); } catch(e){}
     if (document.fullscreenElement || document.webkitFullscreenElement) { try { (document.exitFullscreen||document.webkitExitFullscreen).call(document); } catch(e){} }
     player.classList.remove('fs'); $('fsExit').hidden = true; document.documentElement.classList.remove('fs-on');
-  }
-  $('fsBtn').onclick = enterFull;
-  $('fsExit').onclick = exitFull;
+  };
+  $('fsBtn').onclick = () => enterFull();
+  $('fsExit').onclick = () => exitFull();
   document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement) { try{ screen.orientation.unlock(); }catch(e){} } });
   document.addEventListener('keydown', e => { if(e.key==='Escape' && player.classList.contains('fs')) exitFull(); });
   const phone = () => matchMedia('(pointer:coarse) and (max-width:900px), (pointer:coarse) and (max-height:500px)').matches;
+
+  // Auto-hide our own buttons (Close / Exit) a few seconds after full screen starts; tap the top edge to bring them back.
+  const landscapePhone = matchMedia('(orientation:landscape) and (pointer:coarse) and (max-height:600px)');
+  const inFull = () => isFull() || (landscapePhone.matches && !$('modal').hidden);
+  let idleTimer = null;
+  function wake(){
+    clearTimeout(idleTimer); $('modal').classList.remove('idle');
+    if (inFull()) idleTimer = setTimeout(()=> $('modal').classList.add('idle'), 3000);
+  }
+  ['pointerdown','pointermove'].forEach(ev => $('tapZone').addEventListener(ev, wake));
+  landscapePhone.addEventListener('change', wake);
+  document.addEventListener('fullscreenchange', wake);
+  document.addEventListener('webkitfullscreenchange', wake);
+  const _enter = enterFull, _exit = exitFull;
+  enterFull = async function(){ await _enter(); wake(); };
+  exitFull = function(){ _exit(); wake(); };
 
   function close(){ exitFull(); cur=null; $('modal').hidden = true; $('frameHost').innerHTML=''; document.body.style.overflow=''; }
   $('close').onclick = close;
