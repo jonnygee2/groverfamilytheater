@@ -2,7 +2,7 @@
   {
     "id": "1Fi3jCDVaomQWK3YN0AT0Zs7fUfA4IS8H",
     "title": "Tucson",
-    "year": "1988–1989",
+    "year": "1988\u20131989",
     "collection": "The 1980s",
     "description": "First time seeing the Tucson home.",
     "thumbnail": "thumbs/tucson.png",
@@ -21,7 +21,7 @@
   {
     "id": "1_fLjlxpcmAhscRMX8uIymQCWnuW2uS_D",
     "title": "Summer Trip",
-    "year": "1988–1989",
+    "year": "1988\u20131989",
     "collection": "The 1980s",
     "description": "Add a short description here: who is in it, where it was filmed, what happens.",
     "thumbnail": "thumbs/summer-trip.png",
@@ -39,7 +39,7 @@
   {
     "id": "1ZmrriXh76ssn5_0ct8muPk1G7emYnvLL",
     "title": "Christmas",
-    "year": "1998–1999",
+    "year": "1998\u20131999",
     "collection": "The 1990s",
     "description": "Add a short description here: who is in it, where it was filmed, what happens.",
     "thumbnail": "thumbs/christmas-1998-1999.png",
@@ -48,7 +48,7 @@
   {
     "id": "1A738h_Lsb3S-6u04ZeiDpvMxIKX3iV-g",
     "title": "Home Movies",
-    "year": "1998–1999",
+    "year": "1998\u20131999",
     "collection": "The 1990s",
     "description": "Add a short description here: who is in it, where it was filmed, what happens.",
     "thumbnail": "thumbs/home-movies-1998-1999.png",
@@ -57,7 +57,7 @@
   {
     "id": "17kEQpD-q39ZpEpYNDV3FiSaWuKrhVg_D",
     "title": "Home Movies",
-    "year": "1950–1963",
+    "year": "1950\u20131963",
     "collection": "The 1950s",
     "description": "Add a short description here: who is in it, where it was filmed, what happens.",
     "thumbnail": "thumbs/home-movies-1950-1963.png",
@@ -70,5 +70,21 @@
     "collection": "The 1980s",
     "description": "Add a short description here: who is in it, where it was filmed, what happens.",
     "duration": 7235
+  },
+  {
+    "id": "1YB6jds-WwyEG5tACuUD7X6FO-g9mBs2L",
+    "title": "Home Movies (Part 2)",
+    "year": "1989",
+    "collection": "The 1980s",
+    "description": "Add a short description here: who is in it, where it was filmed, what happens.",
+    "duration": 7236
+  },
+  {
+    "id": "1yZlrQcAPsImuUZZJQjJ97ynqTx6eYcEC",
+    "title": "Home Movies",
+    "year": "1991",
+    "collection": "The 1990s",
+    "description": "Add a short description here: who is in it, where it was filmed, what happens.",
+    "duration": 7236
   }
 ]
