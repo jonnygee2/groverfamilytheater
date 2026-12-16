@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@600&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=20261216f">
+<link rel="stylesheet" href="style.css?v=20261216g">
 </head>
 <body>
 <header id="nav">
@@ -41,9 +41,10 @@
     <div class="player" id="player">
       <div id="frameHost"></div>
       <div id="tapZone"></div>
+      <button id="fsTop" aria-label="Full screen" title="Full screen">⛶</button>
       <button id="fsExit" aria-label="Exit full screen" hidden>✕ Close</button>
     </div>
-    <div class="actions"><button id="fsBtn" aria-label="Full screen">⛶ Full screen</button><button id="cJump" hidden>💬 Leave a memory</button></div>
+    <div class="actions"><button id="cJump" hidden>💬 Leave a memory</button></div>
     <div class="modal-info">
       <h2 id="mTitle"></h2>
       <p class="meta" id="mMeta"></p>
@@ -87,11 +88,10 @@
         <input id="cPass" type="password" placeholder="Family passcode" hidden>
         <button class="btn play" id="cPost">Post</button><span id="cMsg"></span>
       </section>
-      <a id="mOpen" target="_blank" rel="noopener">Open in Google Drive ↗</a>
     </div>
   </div>
 </div>
-<script src="config.js?v=20261216f"></script>
-<script src="app.js?v=20261216f"></script>
+<script src="config.js?v=20261216g"></script>
+<script src="app.js?v=20261216g"></script>
 </body>
 </html>

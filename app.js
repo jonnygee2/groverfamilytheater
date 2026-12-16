@@ -111,7 +111,7 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
     cur=v; $('editBox').hidden=true; $('eMsg').textContent=''; pending=null; $('ePrev').hidden=true;
     $('frameHost').innerHTML = `<iframe src="https://drive.google.com/file/d/${v.id}/preview" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>`;
     $('mTitle').textContent = v.title; $('mMeta').textContent = meta(v);
-    $('mDesc').textContent = v.description||''; $('mOpen').href = `https://drive.google.com/file/d/${v.id}/view`;
+    $('mDesc').textContent = v.description||'';
     $('modal').hidden = false; document.body.style.overflow='hidden'; showEditUi(); showComments(); showTalks(); wake();
   }
   // ---- comments (hosted site only; stored in the Google Sheet) ----
@@ -329,7 +329,7 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
     if (document.fullscreenElement || document.webkitFullscreenElement) { try { (document.exitFullscreen||document.webkitExitFullscreen).call(document); } catch(e){} }
     player.classList.remove('fs'); $('fsExit').hidden = true; document.documentElement.classList.remove('fs-on');
   };
-  $('fsBtn').onclick = () => enterFull();
+  $('fsTop').onclick = () => { if(player.classList.contains('fs')||document.fullscreenElement||document.webkitFullscreenElement) exitFull(); else enterFull(); };
   $('fsExit').onclick = () => exitFull();
   document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement) { try{ screen.orientation.unlock(); }catch(e){} } });
   document.addEventListener('keydown', e => { if(e.key==='Escape' && player.classList.contains('fs')) exitFull(); });
