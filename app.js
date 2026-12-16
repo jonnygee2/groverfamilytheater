@@ -71,7 +71,7 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
     if (!list.length) rows.innerHTML = '<p style="padding:100px 0;color:#aaa">No matches.</p>';
   }
 
-  let heroIdx = Math.max(0, videos.findIndex(v=>v.featured));
+  let heroIdx = Math.floor(Math.random()*videos.length);
   let heroTimer = null;
   const feat = () => videos[heroIdx];
   function paintHero(){
