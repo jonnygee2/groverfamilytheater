@@ -47,10 +47,9 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
 
   function card(v){
     const b = document.createElement('button'); b.className='card';
-    b.innerHTML = `<div class="thumb"><span></span><i class="dur"></i></div><div class="cap"><b></b><small></small><p></p></div>`;
+    b.innerHTML = `<div class="thumb"><i class="dur"></i></div><div class="cap"><b></b><small></small><p></p></div>`;
     const du=b.querySelector('.dur'); if(v.duration) du.textContent=clock(v.duration); else du.remove();
     b.querySelector('.thumb').style.backgroundImage = `url('${thumb(v)}'),${GRAD}`;
-    b.querySelector('span').textContent = v.title;
     b.querySelector('b').textContent = v.title;
     b.querySelector('small').textContent = meta(v);
     b.querySelector('p').textContent = v.description || '';

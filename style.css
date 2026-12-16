@@ -114,3 +114,6 @@ html.fs-on #modal{backdrop-filter:none;overflow:hidden}
 /* keep our buttons clear of Google's pop-out icon, which sits in the player's top-right corner */
 #close{right:auto;left:14px}
 #fsExit{right:auto;left:calc(10px + env(safe-area-inset-left))}
+
+.brand{display:flex;align-items:center;text-decoration:none}.brand svg{height:44px;width:auto;display:block}
+@media (max-width:600px){.brand svg{height:36px}}
