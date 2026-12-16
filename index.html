@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@600&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=20261216e">
+<link rel="stylesheet" href="style.css?v=20261216f">
 </head>
 <body>
 <header id="nav">
@@ -59,6 +59,26 @@
       </div>
       <button class="btn info" id="eBtn" hidden>✎ Edit details</button>
       <p id="hint" hidden>Tip: with this window open, paste an image (Ctrl/⌘+V) to set the thumbnail.</p>
+      <section id="talks" hidden>
+        <h3>🎙 Talk tracks</h3>
+        <p class="tnote">Narrate over this video: a voice recording that plays alongside it. Press play on the video and the talk track together.</p>
+        <div id="tList"></div>
+        <div id="tRec">
+          <button class="btn info" id="tStart">🎙 Record a talk track</button>
+          <div id="tLive" hidden>
+            <div id="tClock">3</div>
+            <p id="tHelp"></p>
+            <button class="btn info sm" id="tPause">Pause</button><button class="btn play sm" id="tStop">Stop &amp; review</button><button class="btn info sm" id="tCancel">Cancel</button>
+          </div>
+          <div id="tReview" hidden>
+            <audio id="tAudio" controls></audio>
+            <input id="tName" placeholder="Your name" maxlength="40">
+            <input id="tPass" type="password" placeholder="Family passcode" hidden>
+            <button class="btn play sm" id="tSave">Save talk track</button><button class="btn info sm" id="tDiscard">Discard</button>
+          </div>
+          <span id="tMsg"></span>
+        </div>
+      </section>
       <section id="comments" hidden>
         <h3>Memories &amp; thoughts</h3>
         <div id="cList"></div>
@@ -71,7 +91,7 @@
     </div>
   </div>
 </div>
-<script src="config.js?v=20261216e"></script>
-<script src="app.js?v=20261216e"></script>
+<script src="config.js?v=20261216f"></script>
+<script src="app.js?v=20261216f"></script>
 </body>
 </html>

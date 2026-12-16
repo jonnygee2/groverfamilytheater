@@ -32,10 +32,10 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
   // Family edits saved in the Google Sheet override videos.json
   const overlay = list => (list||[]).forEach(o => { const v=videos.find(x=>x.id===o.id); if(!v) return;
     ['title','year','description','thumbnail'].forEach(k => { if(o[k] !== undefined && o[k] !== null && String(o[k]) !== '') v[k]=String(o[k]); }); });
-  let comments = [];
+  let comments = [], talks = [];
   if (C.EDIT_URL) { try {
     const d = await (await fetch(C.EDIT_URL)).json();
-    overlay(Array.isArray(d) ? d : d.videos); comments = (d && d.comments) || [];
+    overlay(Array.isArray(d) ? d : d.videos); comments = (d && d.comments) || []; talks = (d && d.talks) || [];
   } catch(e){ console.warn('Edits unavailable', e); } }
 
   videos.forEach(v => v.collection = v.collection || decade(v.year));
@@ -112,7 +112,7 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
     $('frameHost').innerHTML = `<iframe src="https://drive.google.com/file/d/${v.id}/preview" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>`;
     $('mTitle').textContent = v.title; $('mMeta').textContent = meta(v);
     $('mDesc').textContent = v.description||''; $('mOpen').href = `https://drive.google.com/file/d/${v.id}/view`;
-    $('modal').hidden = false; document.body.style.overflow='hidden'; showEditUi(); showComments(); wake();
+    $('modal').hidden = false; document.body.style.overflow='hidden'; showEditUi(); showComments(); showTalks(); wake();
   }
   // ---- comments (hosted site only; stored in the Google Sheet) ----
   function lsGet(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
@@ -199,6 +199,115 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
     $('cPost').disabled=false;
   };
 
+  // ---- talk tracks: voice recordings that play alongside a video (the Drive player can't be synced, so the
+  //      recording and playback both start from a 3-2-1 countdown while the person presses play on the video) ----
+  const fmtT = s => { s=Math.round(s||0); const m=Math.floor(s/60); return m+':'+String(s%60).padStart(2,'0'); };
+  const mineTalks = new Set(JSON.parse(lsGet('gft-talks')||'[]'));
+  const saveTalks = () => lsSet('gft-talks', JSON.stringify([...mineTalks]));
+  let rec=null; // {stream, mr, chunks, t0, acc, paused, timer, mime}
+  const talkMime = () => { if(!window.MediaRecorder) return ''; return ['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||''; };
+
+  function stopRec(){ if(!rec) return; clearInterval(rec.timer); clearTimeout(rec.cd); try{ rec.mr&&rec.mr.state!=='inactive'&&rec.mr.stop(); }catch(e){} rec.stream.getTracks().forEach(t=>t.stop()); }
+  function resetTalkUi(){
+    stopRec(); rec=null; $('tLive').hidden=true; $('tReview').hidden=true; $('tStart').hidden=false; $('tMsg').textContent='';
+    const a=$('tAudio'); if(a.src.startsWith('blob:')) URL.revokeObjectURL(a.src); a.removeAttribute('src'); a.load();
+  }
+  function showTalks(){
+    $('talks').hidden=!remote; if(!remote||!cur) return;
+    resetTalkUi(); document.querySelectorAll('#tList audio').forEach(a=>a.pause());
+    const L=$('tList'); L.innerHTML='';
+    const mine=talks.filter(t=>t.video===cur.id);
+    if(!mine.length){ const p=document.createElement('p'); p.className='none'; p.textContent='No talk tracks yet.'; L.appendChild(p); }
+    mine.forEach(addTalkEl);
+    $('tStart').hidden=!talkMime();
+    if(!talkMime()) $('tMsg').textContent='Recording isn’t supported in this browser.';
+    $('tName').value=lsGet('gft-name'); $('tPass').value=lsGet('gft-pass'); $('tPass').hidden=!!$('tPass').value;
+  }
+  function addTalkEl(t){
+    const d=document.createElement('div'); d.className='trk';
+    const when=new Date(t.time); 
+    d.innerHTML='<b></b><small></small><div class="tact"></div>';
+    d.querySelector('b').textContent=t.name;
+    d.querySelector('small').textContent=(isNaN(when)?'':when.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}))+(t.seconds?' · '+fmtT(t.seconds):'');
+    const act=d.querySelector('.tact'), play=document.createElement('button'); play.className='btn play sm tbtn'; play.textContent='▶ Play with video';
+    play.onclick=()=>playTalk(t,d,play);
+    act.appendChild(play);
+    if(mineTalks.has(t.id)){
+      const del=document.createElement('button'); del.className='btn del sm tbtn'; del.textContent='Delete';
+      del.onclick=async()=>{
+        if(del.dataset.sure!=='1'){ del.dataset.sure='1'; del.textContent='Tap again to delete for good'; setTimeout(()=>{ del.dataset.sure=''; del.textContent='Delete'; },4000); return; }
+        del.disabled=true; try{ await tapi({action:'deleteTalk',id:t.id}); talks=talks.filter(x=>x.id!==t.id); mineTalks.delete(t.id); saveTalks(); showTalks(); }catch(e){ del.disabled=false; del.textContent='Delete'; $('tMsg').textContent='Could not delete: '+e.message; }
+      };
+      act.appendChild(del);
+    }
+    $('tList').appendChild(d);
+  }
+  async function tapi(body){
+    const pass=lsGet('gft-pass')||$('tPass').value; if(!pass){ $('tPass').hidden=false; throw new Error('Enter the family passcode.'); }
+    const r=await (await fetch(C.EDIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({passcode:pass,token:token(),...body})})).json();
+    if(!r.ok) throw new Error(r.error||'failed'); return r;
+  }
+  async function playTalk(t,d,btn){
+    d.querySelectorAll('audio,.cdown').forEach(x=>x.remove());
+    document.querySelectorAll('#tList audio').forEach(a=>a.pause());
+    btn.disabled=true; btn.textContent='Loading…';
+    try{
+      const r=await (await fetch(C.EDIT_URL+'?talk='+encodeURIComponent(t.id))).json(); if(!r.ok) throw new Error(r.error||'failed');
+      const bin=atob(r.data), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+      const a=document.createElement('audio'); a.controls=true; a.src=URL.createObjectURL(new Blob([u8],{type:r.mime})); d.appendChild(a);
+      btn.disabled=false; btn.textContent='↻ Start over';
+      btn.onclick=()=>countdown(d,()=>{ a.currentTime=0; a.play(); });
+      countdown(d,()=>{ a.play(); });
+    }catch(e){ btn.disabled=false; btn.textContent='▶ Play with video'; $('tMsg').textContent='Could not load: '+e.message; }
+  }
+  // 3-2-1, then "Go": press play on the video at "Go" so voice and picture line up.
+  function countdown(host,go){
+    host.querySelectorAll('.cdown').forEach(x=>x.remove());
+    const c=document.createElement('p'); c.className='cdown'; host.appendChild(c); let n=3;
+    c.textContent='Get ready to press play on the video… '+n;
+    const iv=setInterval(()=>{ n--; if(n>0){ c.textContent='Get ready to press play on the video… '+n; } else { clearInterval(iv); c.textContent='▶ GO – press play on the video now'; go(); setTimeout(()=>c.remove(),4000); } },1000);
+  }
+
+  $('tStart').onclick = async () => {
+    $('tMsg').textContent='';
+    try{ var stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
+    catch(e){ $('tMsg').textContent='Microphone access was blocked. Allow it in your browser and try again.'; return; }
+    document.querySelectorAll('#tList audio').forEach(a=>a.pause());
+    const mime=talkMime(); rec={stream,mime,chunks:[],acc:0,paused:false,t0:0};
+    $('tStart').hidden=true; $('tLive').hidden=false; $('tReview').hidden=true;
+    const clock=$('tClock'); clock.className=''; $('tPause').hidden=true; $('tStop').hidden=true;
+    let n=3; clock.textContent=n; $('tHelp').textContent='Get ready. Recording starts at “GO”: press play on the video at that moment, then start talking.';
+    rec.cd=setTimeout(function tick(){ n--; if(n>0){ clock.textContent=n; rec.cd=setTimeout(tick,1000); } else beginRec(); },1000);
+  };
+  function beginRec(){
+    const mr=new MediaRecorder(rec.stream, Object.assign({audioBitsPerSecond:24000}, rec.mime?{mimeType:rec.mime}:{}));
+    rec.mr=mr; mr.ondataavailable=e=>{ if(e.data&&e.data.size) rec.chunks.push(e.data); };
+    mr.onstop=()=>{ if(!rec||rec.cancel) return; const blob=new Blob(rec.chunks,{type:(rec.mime||mr.mimeType||'audio/webm').split(';')[0]}); rec.blob=blob; rec.seconds=rec.acc; 
+      $('tLive').hidden=true; $('tReview').hidden=false; const a=$('tAudio'); a.src=URL.createObjectURL(blob); $('tMsg').textContent=''; };
+    mr.start(1000); rec.t0=Date.now(); rec.acc=0;
+    $('tPause').hidden=false; $('tStop').hidden=false; $('tPause').textContent='Pause'; $('tClock').className='rec'; $('tHelp').textContent='Recording… press play on the video now. If you pause the video, pause here too.';
+    rec.timer=setInterval(()=>{ const sec=rec.acc+(rec.paused?0:(Date.now()-rec.t0)/1000); $('tClock').textContent=fmtT(sec); if(sec>=2700) $('tStop').click(); },250);
+  }
+  $('tPause').onclick = () => {
+    if(!rec||!rec.mr) return;
+    if(!rec.paused){ rec.mr.pause(); rec.acc+=(Date.now()-rec.t0)/1000; rec.paused=true; $('tPause').textContent='Resume'; $('tClock').className=''; $('tHelp').textContent='Paused. Resume here when you resume the video.'; }
+    else { rec.mr.resume(); rec.t0=Date.now(); rec.paused=false; $('tPause').textContent='Pause'; $('tClock').className='rec'; $('tHelp').textContent='Recording…'; }
+  };
+  $('tStop').onclick = () => { if(!rec||!rec.mr) return; if(!rec.paused) rec.acc+=(Date.now()-rec.t0)/1000; clearInterval(rec.timer); rec.stream.getTracks().forEach(t=>t.stop()); rec.mr.stop(); };
+  $('tCancel').onclick = $('tDiscard').onclick = () => { if(rec) rec.cancel=true; resetTalkUi(); $('tStart').hidden=!talkMime(); };
+  $('tSave').onclick = async () => {
+    const name=$('tName').value.trim(); if(!rec||!rec.blob) return;
+    if(!name){ $('tMsg').textContent='Please add your name.'; return; }
+    $('tMsg').textContent='Saving…'; $('tSave').disabled=true;
+    try{
+      const audio=await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=rej; fr.readAsDataURL(rec.blob); });
+      const r=await tapi({action:'talk',video:cur.id,name,audio,seconds:rec.seconds});
+      lsSet('gft-name',name); if($('tPass').value) lsSet('gft-pass',$('tPass').value);
+      mineTalks.add(r.talk.id); saveTalks(); talks.push(r.talk); showTalks(); $('tMsg').textContent='Saved ✓';
+    }catch(e){ $('tMsg').textContent='Could not save: '+e.message; }
+    $('tSave').disabled=false;
+  };
+
   // ---- full screen: native where the browser allows it, otherwise a CSS full-screen overlay ----
   const player = $('player');
   const isFull = () => player.classList.contains('fs') || document.fullscreenElement === player || document.webkitFullscreenElement === player;
@@ -242,7 +351,7 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
   enterFull = async function(){ await _enter(); wake(); };
   exitFull = function(){ _exit(); wake(); };
 
-  function close(){ exitFull(); cur=null; $('modal').hidden = true; $('frameHost').innerHTML=''; document.body.style.overflow=''; }
+  function close(){ exitFull(); resetTalkUi(); document.querySelectorAll("#tList audio").forEach(a=>a.pause()); cur=null; $('modal').hidden = true; $('frameHost').innerHTML=''; document.body.style.overflow=''; }
   $('close').onclick = close;
   $('modal').onclick = e => { if(e.target.id==='modal') close(); };
   document.addEventListener('keydown', e => { if(e.key==='Escape') close(); });

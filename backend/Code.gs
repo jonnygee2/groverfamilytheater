@@ -9,6 +9,8 @@ const PASSCODE = 'CHANGE-ME';              // the family passcode
 const SHEET_NAME = 'videos';
 const COMMENTS_SHEET = 'comments';
 const THUMB_FOLDER = 'Grover Family Theater thumbnails';
+const TALK_FOLDER = 'Grover Family Theater talk tracks';
+const TALKS_SHEET = 'talks';
 
 function sheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -35,14 +37,32 @@ function commentRows_() {
   if (dirty) rng.setValues(rows);
   return { s: s, rows: rows };
 }
+const TALK_HEADERS = ['video', 'name', 'file', 'mime', 'time', 'id', 'token', 'seconds'];
+function talksSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let s = ss.getSheetByName(TALKS_SHEET);
+  if (!s) { s = ss.insertSheet(TALKS_SHEET); s.appendRow(TALK_HEADERS); }
+  return s;
+}
+function talkRows_() {
+  const s = talksSheet_(), n = s.getLastRow() - 1;
+  return { s: s, rows: n < 1 ? [] : s.getRange(2, 1, n, 8).getValues() };
+}
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.talk) {          // one talk track's audio, as base64
+    const r = talkRows_().rows.find(x => x[5] === e.parameter.talk);
+    if (!r) return json_({ ok: false, error: 'Talk track not found' });
+    const f = DriveApp.getFileById(r[2]);
+    return json_({ ok: true, mime: r[3], data: Utilities.base64Encode(f.getBlob().getBytes()) });
+  }
   const v = sheet_().getDataRange().getValues(); v.shift();
   const c = commentRows_().rows;
   return json_({
     videos: v.filter(r => r[0]).map(r => ({ id: r[0], title: r[1], year: r[2], description: r[3], thumbnail: r[4] })),
-    comments: c.filter(r => r[0]).map(r => ({ id: r[4], video: r[0], name: r[1], text: r[2], time: r[3], edited: !!r[6] }))
+    comments: c.filter(r => r[0]).map(r => ({ id: r[4], video: r[0], name: r[1], text: r[2], time: r[3], edited: !!r[6] })),
+    talks: talkRows_().rows.filter(r => r[0]).map(r => ({ id: r[5], video: r[0], name: r[1], time: r[4], seconds: r[7] }))
   });
 }
 
@@ -59,6 +79,28 @@ function doPost(e) {
       const now = new Date(), id = Utilities.getUuid();
       commentsSheet_().appendRow([d.video, name, text, now, id, token, '']);
       return json_({ ok: true, comment: { id: id, video: d.video, name: name, text: text, time: now, edited: false } });
+    }
+    if (d.action === 'talk') {
+      if (!/^[\w-]{20,60}$/.test(d.video || '')) return json_({ ok: false, error: 'Bad video id' });
+      const name = String(d.name || '').trim().slice(0, 40);
+      if (!name) return json_({ ok: false, error: 'Please enter your name' });
+      const m = /^data:audio\/(webm|mp4|ogg|mpeg|x-m4a|aac)[^;,]*(?:;codecs=[^;,]*)?;base64,([A-Za-z0-9+\/=]+)$/.exec(d.audio || '');
+      if (!m || m[2].length > 40000000) return json_({ ok: false, error: 'Recording missing or too long' });
+      const mime = 'audio/' + m[1], token = /^[\w-]{16,80}$/.test(d.token || '') ? d.token : '';
+      const it = DriveApp.getFoldersByName(TALK_FOLDER);
+      const folder = it.hasNext() ? it.next() : DriveApp.createFolder(TALK_FOLDER);
+      const id = Utilities.getUuid(), now = new Date(), secs = Math.max(0, Math.min(14400, Math.round(Number(d.seconds) || 0)));
+      const f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), mime, d.video + '-' + id + '.' + m[1]));
+      talksSheet_().appendRow([d.video, name, f.getId(), mime, now, id, token, secs]);
+      return json_({ ok: true, talk: { id: id, video: d.video, name: name, time: now, seconds: secs } });
+    }
+    if (d.action === 'deleteTalk') {
+      const tr = talkRows_(), i = tr.rows.findIndex(r => r[5] === String(d.id || ''));
+      if (i < 0) return json_({ ok: false, error: 'That talk track no longer exists' });
+      if (!tr.rows[i][6] || tr.rows[i][6] !== String(d.token || '')) return json_({ ok: false, error: 'You can only delete talk tracks you recorded on this device' });
+      try { DriveApp.getFileById(tr.rows[i][2]).setTrashed(true); } catch (x) {}
+      tr.s.deleteRow(i + 2);
+      return json_({ ok: true, deleted: d.id });
     }
     if (d.action === 'editComment' || d.action === 'deleteComment') {
       const cid = String(d.id || ''), token = String(d.token || '');
