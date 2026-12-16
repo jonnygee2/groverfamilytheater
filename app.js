@@ -1,3 +1,5 @@
+window.addEventListener('error', () => { const st=document.getElementById('status'); if(st) st.innerHTML='Something went wrong loading the videos. <a href="." style="color:#fff">Tap to reload</a>.'; });
+window.addEventListener('unhandledrejection', () => { const st=document.getElementById('status'); if(st) st.innerHTML='Something went wrong loading the videos. <a href="." style="color:#fff">Tap to reload</a>.'; });
 (async function(){
   const C = window.CONFIG, $ = id => document.getElementById(id);
   const safeUrl = u => (typeof u==='string' && /^(thumbs\/|\/_blob\/|https:\/\/drive\.google\.com\/)[\w\-./:?=&%]*$/.test(u)) ? u : '';
