@@ -120,14 +120,16 @@
     $('cList').appendChild(d);
   }
   function showComments(){
-    $('comments').hidden=!remote; if(!remote||!cur) return;
+    $('comments').hidden=!remote; $('cJump').hidden=!remote; if(!remote||!cur) return;
     $('cList').innerHTML=''; $('cMsg').textContent='';
     const mine=comments.filter(c=>c.video===cur.id);
     mine.forEach(addCommentEl);
+    $('cJump').textContent = mine.length ? `💬 Memories (${mine.length})` : '💬 Leave a memory';
     if(!mine.length){ const p=document.createElement('p'); p.className='none'; p.textContent='No comments yet. Be the first to share a memory.'; $('cList').appendChild(p); }
     $('cName').value=lsGet('gft-name'); $('cText').value='';
     $('cPass').value=lsGet('gft-pass'); $('cPass').hidden=!!$('cPass').value;
   }
+  $('cJump').onclick = () => { $('comments').scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(()=>$('cText').focus({preventScroll:true}),400); };
   $('cPost').onclick = async () => {
     const name=$('cName').value.trim(), text=$('cText').value.trim(), pass=$('cPass').value;
     if(!pass){ $('cPass').hidden=false; $('cMsg').textContent='Enter the family passcode.'; return; }
