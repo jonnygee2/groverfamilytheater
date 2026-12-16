@@ -10,7 +10,7 @@
     const m = n.match(/^((?:19|20)\d\d(?:\s*[-–]\s*(?:19|20)\d\d)?)\s+(.*)$/);
     return m ? {year:m[1].replace(/\s*-\s*/,'–'), title:m[2]} : {year:'', title:n};
   }
-  const decade = y => { const m=(y||'').match(/(19|20)\d\d/); return m ? `The ${m[0].slice(0,3)}0s` : 'More Videos'; };
+  const decade = y => { const m=String(y||'').match(/(19|20)\d\d/); return m ? `The ${m[0].slice(0,3)}0s` : 'More Videos'; };
 
   let videos = [];
   try { videos = await (await fetch('videos.json',{cache:'no-cache'})).json(); } catch(e){}
@@ -26,7 +26,7 @@
 
   // Family edits saved in the Google Sheet override videos.json
   const overlay = list => (list||[]).forEach(o => { const v=videos.find(x=>x.id===o.id); if(!v) return;
-    ['title','year','description','thumbnail'].forEach(k => { if(o[k]) v[k]=o[k]; }); });
+    ['title','year','description','thumbnail'].forEach(k => { if(o[k] !== undefined && o[k] !== null && String(o[k]) !== '') v[k]=String(o[k]); }); });
   let comments = [];
   if (C.EDIT_URL) { try {
     const d = await (await fetch(C.EDIT_URL)).json();
@@ -34,7 +34,7 @@
   } catch(e){ console.warn('Edits unavailable', e); } }
 
   videos.forEach(v => v.collection = v.collection || decade(v.year));
-  const sortVideos = () => videos.sort((a,b)=> (a.year||'').localeCompare(b.year||'') || a.title.localeCompare(b.title));
+  const sortVideos = () => videos.sort((a,b)=> String(a.year||'').localeCompare(String(b.year||'')) || String(a.title||'').localeCompare(String(b.title||'')));
   sortVideos();
 
   if (!videos.length) { $('status').textContent = 'No videos yet.'; return; }
