@@ -115,5 +115,5 @@ html.fs-on #modal{backdrop-filter:none;overflow:hidden}
 #close{right:auto;left:14px}
 #fsExit{right:auto;left:calc(10px + env(safe-area-inset-left))}
 
-.brand{display:flex;align-items:center;text-decoration:none}.brand svg{height:44px;width:auto;display:block}
-@media (max-width:600px){.brand svg{height:36px}}
+.brand{display:flex;align-items:center;text-decoration:none}.brand svg{height:64px;width:auto;display:block}
+@media (max-width:600px){.brand svg{height:46px}#search{width:auto;flex:1;min-width:0;max-width:38vw}}
