@@ -108,7 +108,6 @@
     $('mTitle').textContent = v.title; $('mMeta').textContent = v.year||'';
     $('mDesc').textContent = v.description||''; $('mOpen').href = `https://drive.google.com/file/d/${v.id}/view`;
     $('modal').hidden = false; document.body.style.overflow='hidden'; showEditUi(); showComments();
-    if (phone()) enterFull();
   }
   // ---- comments (hosted site only; stored in the Google Sheet) ----
   function lsGet(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }

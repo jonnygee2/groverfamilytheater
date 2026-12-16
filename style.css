@@ -81,3 +81,12 @@ html.fs-on,html.fs-on body{overflow:hidden}
   #close{top:calc(10px + env(safe-area-inset-top))}
 }
 html.fs-on #modal{backdrop-filter:none;overflow:hidden}
+
+/* Phones: watch in portrait; tilting to landscape makes the video fill the whole screen */
+@media (orientation:landscape) and (pointer:coarse) and (max-height:600px){
+  #modal:not([hidden]){overflow:hidden;backdrop-filter:none;padding:0}
+  #modal:not([hidden]) .modal-box{border-radius:0;width:100vw;height:100dvh;min-height:0;box-shadow:none}
+  #modal:not([hidden]) .player{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;z-index:150}
+  #modal:not([hidden]) .modal-info,#modal:not([hidden]) #fsBtn{display:none}
+  #modal:not([hidden]) #close{z-index:160}
+}
