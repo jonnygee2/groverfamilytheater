@@ -16,20 +16,33 @@ function sheet_() {
   if (!s) { s = ss.insertSheet(SHEET_NAME); s.appendRow(['id', 'title', 'year', 'description', 'thumbnail', 'updated']); }
   return s;
 }
+const COMMENT_HEADERS = ['video', 'name', 'text', 'time', 'id', 'token', 'edited'];
 function commentsSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let s = ss.getSheetByName(COMMENTS_SHEET);
-  if (!s) { s = ss.insertSheet(COMMENTS_SHEET); s.appendRow(['video', 'name', 'text', 'time']); }
+  if (!s) s = ss.insertSheet(COMMENTS_SHEET);
+  if (s.getLastRow() === 0) s.appendRow(COMMENT_HEADERS);
+  else if (s.getRange(1, 5).getValue() !== 'id') s.getRange(1, 1, 1, 7).setValues([COMMENT_HEADERS]);
   return s;
+}
+// All comment rows; gives older comments (posted before ids existed) an id.
+function commentRows_() {
+  const s = commentsSheet_(), n = s.getLastRow() - 1;
+  if (n < 1) return { s: s, rows: [] };
+  const rng = s.getRange(2, 1, n, 7), rows = rng.getValues();
+  let dirty = false;
+  rows.forEach(r => { if (r[0] && !r[4]) { r[4] = Utilities.getUuid(); dirty = true; } });
+  if (dirty) rng.setValues(rows);
+  return { s: s, rows: rows };
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function doGet() {
   const v = sheet_().getDataRange().getValues(); v.shift();
-  const c = commentsSheet_().getDataRange().getValues(); c.shift();
+  const c = commentRows_().rows;
   return json_({
     videos: v.filter(r => r[0]).map(r => ({ id: r[0], title: r[1], year: r[2], description: r[3], thumbnail: r[4] })),
-    comments: c.filter(r => r[0]).map(r => ({ video: r[0], name: r[1], text: r[2], time: r[3] }))
+    comments: c.filter(r => r[0]).map(r => ({ id: r[4], video: r[0], name: r[1], text: r[2], time: r[3], edited: !!r[6] }))
   });
 }
 
@@ -42,9 +55,22 @@ function doPost(e) {
       if (!/^[\w-]{20,60}$/.test(d.video || '')) return json_({ ok: false, error: 'Bad video id' });
       const name = String(d.name || '').trim().slice(0, 40), text = String(d.text || '').trim().slice(0, 1500);
       if (!name || !text) return json_({ ok: false, error: 'Please enter your name and a comment' });
-      const now = new Date();
-      commentsSheet_().appendRow([d.video, name, text, now]);
-      return json_({ ok: true, comment: { video: d.video, name, text, time: now } });
+      const token = /^[\w-]{16,80}$/.test(d.token || '') ? d.token : '';
+      const now = new Date(), id = Utilities.getUuid();
+      commentsSheet_().appendRow([d.video, name, text, now, id, token, '']);
+      return json_({ ok: true, comment: { id: id, video: d.video, name: name, text: text, time: now, edited: false } });
+    }
+    if (d.action === 'editComment' || d.action === 'deleteComment') {
+      const cid = String(d.id || ''), token = String(d.token || '');
+      const cr = commentRows_(), i = cr.rows.findIndex(r => r[4] === cid);
+      if (i < 0) return json_({ ok: false, error: 'That comment no longer exists' });
+      if (!cr.rows[i][5] || cr.rows[i][5] !== token) return json_({ ok: false, error: 'You can only change comments you posted from this device' });
+      const row = i + 2;
+      if (d.action === 'deleteComment') { cr.s.deleteRow(row); return json_({ ok: true, deleted: cid }); }
+      const text = String(d.text || '').trim().slice(0, 1500);
+      if (!text) return json_({ ok: false, error: 'The comment cannot be empty' });
+      cr.s.getRange(row, 3).setValue(text); cr.s.getRange(row, 7).setValue(new Date());
+      return json_({ ok: true, comment: { id: cid, video: cr.rows[i][0], name: cr.rows[i][1], text: text, time: cr.rows[i][3], edited: true } });
     }
     if (!/^[\w-]{20,60}$/.test(d.id || '')) return json_({ ok: false, error: 'Bad video id' });
     const title = String(d.title || '').slice(0, 120), year = String(d.year || '').slice(0, 30),

@@ -102,3 +102,9 @@ html.fs-on #modal{backdrop-filter:none;overflow:hidden}
 #cJump{background:#fff;color:#000;border:0;border-radius:999px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer}
 #cJump[hidden]{display:none}
 @media (max-width:700px){.actions{padding:0 18px}}
+
+.cact{margin-top:8px;display:flex;gap:14px}.cact button{background:none;border:0;color:#9a9aa0;font:inherit;font-size:.85rem;cursor:pointer;padding:0;text-decoration:underline}
+.cact button:hover{color:#fff}
+.cedit textarea{margin:8px 0}.warn{color:#ffb454;font-size:.88rem;margin:6px 0 10px!important}
+.btn.sm{padding:8px 18px;font-size:.9rem;margin-right:8px}.btn.del{background:#ff453a;color:#fff}
+.cedit .emsg,.cconfirm .emsg{color:#9a9aa0;font-size:.85rem}

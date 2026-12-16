@@ -112,13 +112,62 @@
   // ---- comments (hosted site only; stored in the Google Sheet) ----
   function lsGet(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  // The browser keeps a private token and the ids of the comments it posted, so people can change only their own.
+  function token(){ let t=lsGet('gft-token'); if(!t){ t=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^\w-]/g,''); lsSet('gft-token',t); } return t; }
+  const mineIds = new Set(JSON.parse(lsGet('gft-mine')||'[]'));
+  const saveMine = () => lsSet('gft-mine', JSON.stringify([...mineIds]));
+  const passcode = () => lsGet('gft-pass') || $('cPass').value;
+  async function api(body){
+    const pass = passcode(); if(!pass) throw new Error('Enter the family passcode in the form below first.');
+    const r = await (await fetch(C.EDIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({passcode:pass,token:token(),...body})})).json();
+    if(!r.ok) throw new Error(r.error||'failed'); return r;
+  }
+
   function addCommentEl(c){
-    const d=document.createElement('div'); d.className='cmt';
+    const d=document.createElement('div'); d.className='cmt'; d.dataset.id=c.id||'';
     const t=new Date(c.time), when=isNaN(t)?'':t.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
-    d.innerHTML='<b></b><small></small><p></p>';
-    d.querySelector('b').textContent=c.name; d.querySelector('small').textContent=when; d.querySelector('p').textContent=c.text;
+    d.innerHTML='<b></b><small></small><p></p><div class="cact"></div>';
+    d.querySelector('b').textContent=c.name; d.querySelector('small').textContent=when+(c.edited?' · edited':''); d.querySelector('p').textContent=c.text;
+    if (c.id && mineIds.has(c.id)) {
+      const act=d.querySelector('.cact');
+      const eb=document.createElement('button'); eb.textContent='Edit'; eb.onclick=()=>editComment(c,d);
+      const db_=document.createElement('button'); db_.textContent='Delete'; db_.onclick=()=>confirmDelete(c,d);
+      act.append(eb,db_);
+    }
     $('cList').appendChild(d);
   }
+
+  function editComment(c,d){
+    const box=d.querySelector('.cact'), p=d.querySelector('p');
+    p.hidden=true; box.hidden=true;
+    const ed=document.createElement('div'); ed.className='cedit';
+    ed.innerHTML='<textarea rows="3" maxlength="1500"></textarea><p class="warn">⚠ Saving will replace your original memory for everyone. The old wording can’t be brought back.</p><button class="btn play sm">Save changes</button><button class="btn info sm">Cancel</button><span class="emsg"></span>';
+    const ta=ed.querySelector('textarea'); ta.value=c.text;
+    const [save,cancel]=ed.querySelectorAll('button'), msg=ed.querySelector('.emsg');
+    cancel.onclick=()=>{ ed.remove(); p.hidden=false; box.hidden=false; };
+    save.onclick=async()=>{
+      const text=ta.value.trim(); if(!text){ msg.textContent='A comment can’t be empty.'; return; }
+      save.disabled=true; msg.textContent='Saving…';
+      try{ const r=await api({action:'editComment',id:c.id,text}); Object.assign(c,r.comment); showComments(); }
+      catch(e){ msg.textContent='Could not save: '+e.message; save.disabled=false; }
+    };
+    d.appendChild(ed); ta.focus();
+  }
+
+  function confirmDelete(c,d){
+    const box=d.querySelector('.cact'); box.hidden=true;
+    const w=document.createElement('div'); w.className='cconfirm';
+    w.innerHTML='<p class="warn">⚠ Delete this memory? This can’t be undone.</p><button class="btn del sm">Yes, delete it</button><button class="btn info sm">Cancel</button><span class="emsg"></span>';
+    const [yes,no]=w.querySelectorAll('button'), msg=w.querySelector('.emsg');
+    no.onclick=()=>{ w.remove(); box.hidden=false; };
+    yes.onclick=async()=>{
+      yes.disabled=true; msg.textContent='Deleting…';
+      try{ await api({action:'deleteComment',id:c.id}); comments=comments.filter(x=>x.id!==c.id); mineIds.delete(c.id); saveMine(); showComments(); }
+      catch(e){ msg.textContent='Could not delete: '+e.message; yes.disabled=false; }
+    };
+    d.appendChild(w);
+  }
+
   function showComments(){
     $('comments').hidden=!remote; $('cJump').hidden=!remote; if(!remote||!cur) return;
     $('cList').innerHTML=''; $('cMsg').textContent='';
@@ -136,9 +185,10 @@
     if(!name||!text){ $('cMsg').textContent='Please add your name and a comment.'; return; }
     $('cMsg').textContent='Posting…'; $('cPost').disabled=true;
     try{
-      const r=await (await fetch(C.EDIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'comment',passcode:pass,video:cur.id,name,text})})).json();
+      const r=await (await fetch(C.EDIT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'comment',passcode:pass,token:token(),video:cur.id,name,text})})).json();
       if(!r.ok) throw new Error(r.error||'failed');
       lsSet('gft-pass',pass); lsSet('gft-name',name);
+      if(r.comment.id){ mineIds.add(r.comment.id); saveMine(); }
       comments.push(r.comment); showComments();
     }catch(e){ $('cMsg').textContent='Could not post: '+(e&&e.message||'error'); }
     $('cPost').disabled=false;
