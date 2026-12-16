@@ -55,5 +55,12 @@
     "collection": "The 1950s",
     "description": "Add a short description here: who is in it, where it was filmed, what happens.",
     "thumbnail": "thumbs/home-movies-1950-1963.png"
+  },
+  {
+    "id": "1-Iu7VIAJYZxOEyt8twX2Ds14C2nCudQk",
+    "title": "Home Movies",
+    "year": "1989",
+    "collection": "The 1980s",
+    "description": "Add a short description here: who is in it, where it was filmed, what happens."
   }
 ]
