@@ -1,5 +1,5 @@
 /**
- * Grover Family Theater - edit backend.
+ * Grover Family Home Videos - edit backend.
  * Setup: create a Google Sheet -> Extensions > Apps Script -> paste this file ->
  * change PASSCODE below -> Deploy > New deployment > type "Web app"
  * (Execute as: Me, Who has access: Anyone) -> authorize -> copy the Web app URL
