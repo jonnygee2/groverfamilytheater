@@ -102,5 +102,93 @@
     "collection": "The 1990s",
     "description": "Add a short description here: who is in it, where it was filmed, what happens.",
     "duration": 6655
+  },
+  {
+    "id": "12cYWuXew6ZIFNOEQG2Fnbv4wAmSBaKBb",
+    "title": "Home Movies",
+    "year": "1989\u20131990",
+    "collection": "The 1980s",
+    "description": "Add a short description here: who is in it, where it was filmed, what happens.",
+    "duration": 1474
+  },
+  {
+    "id": "1YY6Tt4I8jqbABGNOT82LwU-vsvzN6Quu",
+    "title": "Christmas",
+    "year": "1992",
+    "collection": "The 1990s",
+    "description": "Add a short description here: who is in it, where it was filmed, what happens.",
+    "duration": 6293
+  },
+  {
+    "id": "16VT-PrHr6-JKBPjZxSKpoXAoHL4Is2_1",
+    "title": "Home Movies",
+    "year": "1992",
+    "collection": "The 1990s",
+    "description": "Add a short description here: who is in it, where it was filmed, what happens.",
+    "duration": 6992
+  },
+  {
+    "id": "1jdHqBVDFqrjnacyN964C3g2o9nU_BsCr",
+    "title": "Home Movies",
+    "year": "1993",
+    "collection": "The 1990s",
+    "description": "Add a short description here: who is in it, where it was filmed, what happens.",
+    "duration": 7226
+  },
+  {
+    "id": "1wdkV5ObaGWWiXhpUaIC0XvqcYTRMc2Mh",
+    "title": "Home Movies",
+    "year": "1991 & 1995",
+    "collection": "The 1990s",
+    "description": "Add a short description here: who is in it, where it was filmed, what happens.",
+    "duration": 1864
+  },
+  {
+    "id": "17ER5mEquMJXdqMFdoVNXd74Emh5APguM",
+    "title": "Spring",
+    "year": "1995",
+    "collection": "The 1990s",
+    "description": "Add a short description here: who is in it, where it was filmed, what happens.",
+    "duration": 2372
+  },
+  {
+    "id": "1n9oqrMdNT5QQCrSR-uuuFWKSAt783COc",
+    "title": "Summer",
+    "year": "1995",
+    "collection": "The 1990s",
+    "description": "Add a short description here: who is in it, where it was filmed, what happens.",
+    "duration": 3025
+  },
+  {
+    "id": "18lHK5N6pP3KUkayxupddl7dKfae_Y8S2",
+    "title": "Fall & Winter",
+    "year": "1995",
+    "collection": "The 1990s",
+    "description": "Add a short description here: who is in it, where it was filmed, what happens.",
+    "duration": 7236
+  },
+  {
+    "id": "13GkVyisk9y92A1vb0YUitGXNOeitteMA",
+    "title": "Home Movies",
+    "year": "1995\u20131996",
+    "collection": "The 1990s",
+    "description": "Add a short description here: who is in it, where it was filmed, what happens.",
+    "duration": 7236
+  },
+  {
+    "id": "1pXeos7VAi7SCEjW0cCIoBJtMCi9tCVn6",
+    "title": "Fall",
+    "year": "1996",
+    "collection": "The 1990s",
+    "description": "Add a short description here: who is in it, where it was filmed, what happens.",
+    "duration": 6312
+  },
+  {
+    "id": "15xKsX0zix0W-ELxGn_sY3rwXPpvvN5zJ",
+    "title": "Summer",
+    "year": "1997",
+    "collection": "The 1990s",
+    "description": "Add a short description here: who is in it, where it was filmed, what happens.",
+    "duration": 7223
   }
 ]
