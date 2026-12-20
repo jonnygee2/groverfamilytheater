@@ -61,17 +61,12 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
     const rows = $('rows'); rows.innerHTML='';
     const groups = {};
     list.forEach(v => (groups[v.collection] = groups[v.collection]||[]).push(v));
-    // each decade becomes two rows (the videos split evenly, in date order); one video stays a single row
     Object.keys(groups).forEach(k => {
-      const g = groups[k], half = g.length > 1 ? Math.ceil(g.length/2) : g.length;
-      [g.slice(0,half), g.slice(half)].forEach((part,i) => {
-        if (!part.length) return;
-        const sec = document.createElement('section'); sec.className='row'+(i?' cont':'');
-        sec.innerHTML = '<h3></h3><div class="scroller"></div>';
-        sec.querySelector('h3').textContent = i ? k+' (continued)' : k;
-        part.forEach(v => sec.querySelector('.scroller').appendChild(card(v)));
-        rows.appendChild(sec);
-      });
+      const sec = document.createElement('section'); sec.className='row';
+      sec.innerHTML = '<h3></h3><div class="scroller"></div>';
+      sec.querySelector('h3').textContent = k;
+      groups[k].forEach(v => sec.querySelector('.scroller').appendChild(card(v)));
+      rows.appendChild(sec);
     });
     if (!list.length) rows.innerHTML = '<p style="padding:100px 0;color:#aaa">No matches.</p>';
   }

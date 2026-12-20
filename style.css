@@ -135,5 +135,3 @@ html.fs-on #modal{backdrop-filter:none;overflow:hidden}
 /* Full-screen button sits top right, directly over the spot where Drive draws its own pop-out icon (so that icon can't be clicked) */
 #fsTop{position:absolute;top:0;right:0;z-index:4;width:56px;height:56px;border:0;border-radius:0 0 0 18px;background:#000c;color:#fff;font-size:1.5rem;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 #fsTop:hover{background:#000}
-
-.row.cont h3{margin-top:10px;font-size:1.15rem;font-weight:600;color:#9a9aa0}
