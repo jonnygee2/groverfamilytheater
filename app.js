@@ -64,7 +64,9 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
     Object.keys(groups).forEach(k => {
       const sec = document.createElement('section'); sec.className='row';
       sec.innerHTML = '<h3></h3><div class="scroller"></div>';
-      sec.querySelector('h3').textContent = k;
+      sec.querySelector('h3').innerHTML = '<span></span><small class="cnt"></small>';
+      sec.querySelector('h3 span').textContent = k;
+      sec.querySelector('.cnt').textContent = groups[k].length + (groups[k].length===1 ? ' video' : ' videos');
       groups[k].forEach(v => sec.querySelector('.scroller').appendChild(card(v)));
       rows.appendChild(sec);
     });
