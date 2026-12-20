@@ -24,7 +24,7 @@ See `backend/Code.gs` (setup steps are in its header). Deploy it as a Google App
 set a family `PASSCODE`, then paste the web app URL into `EDIT_URL` in `config.js`. Anyone with the passcode can then
 click **Edit details** on a video. Edits are stored in the Sheet and override `videos.json`.
 
-## Our own video player (optional)
-With `API_KEY` set in `config.js`, videos play in the site's own player: controls fade after 2.5 seconds, tap to show or hide them,
-double-tap a side to skip 10 seconds. If a video can't be streamed that way, the Google Drive player is used instead.
-Without a key, the Google Drive player is always used (its controls belong to Google and can't be changed).
+## Our own video player
+Add `"src": "https://..."` (a direct link to the MP4 on a video/file host such as Cloudflare R2) to a video in `videos.json` and it plays
+in the site's own player: controls fade after 2.5 seconds, click or tap to hide or show them, double-tap a side to skip 10 seconds.
+Videos without `src` use the Google Drive player. Google throttles direct streaming from Drive, so a Drive link won't work as `src`.

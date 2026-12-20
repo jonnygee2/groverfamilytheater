@@ -116,8 +116,10 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
     stopNative();
     $('frameHost').innerHTML = `<iframe src="https://drive.google.com/file/d/${v.id}/preview" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>`;
   }
-  // Our own player, used when config.js has an API_KEY. Falls back to Drive's player if the file can't be streamed.
+  // Our own player, used for videos with a "src" in videos.json: a direct https link to the file on a real video host.
+  // (Google Drive throttles direct streaming, so Drive files always use Drive's player.) Falls back to Drive's player if the file can't be streamed.
   const HIDE_AFTER = 2500, SKIP = 10;
+  const streamUrl = v => typeof v.src==='string' && /^https:\/\//.test(v.src) ? v.src : '';
   let np = null;
   function stopNative(){
     if(!np) return;
@@ -212,7 +214,7 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
     host.onpointerleave=e=>{ if(e.pointerType==='mouse') hideUi(); };
     q('.np-ui').addEventListener('focusin',e=>{ if(e.target.matches(':focus-visible')) showUi(); });
 
-    vid.src=`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(v.id)}?alt=media&key=${encodeURIComponent(C.API_KEY)}`;
+    vid.src=streamUrl(v);
     paint(); showUi(); if(autoplay) play();
   }
   document.addEventListener('keydown',e=>{
@@ -225,7 +227,7 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
 
   function open(v, autoplay){
     cur=v; $('editBox').hidden=true; $('eMsg').textContent=''; pending=null; $('ePrev').hidden=true;
-    if (C.API_KEY) nativePlayer(v, autoplay); else drivePlayer(v);
+    if (streamUrl(v)) nativePlayer(v, autoplay); else drivePlayer(v);
     $('mTitle').textContent = v.title; $('mMeta').textContent = meta(v);
     $('mDesc').textContent = v.description||'';
     $('modal').hidden = false; document.body.style.overflow='hidden'; showEditUi(); showComments(); showTalks(); wake();
