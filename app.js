@@ -157,8 +157,8 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
 
     const length=()=>isFinite(vid.duration)&&vid.duration>0 ? vid.duration : (v.duration||0);
     const visible=()=>!box.classList.contains('ui-off');
-    const hideUi=()=>{ if(!alive()||vid.paused||scrubbing) return; box.classList.add('ui-off'); $('modal').classList.add('idle'); };
-    const showUi=()=>{ if(!alive()) return; clearTimeout(me.hide); box.classList.remove('ui-off'); $('modal').classList.remove('idle'); if(!vid.paused&&!scrubbing) me.hide=setTimeout(hideUi,HIDE_AFTER); };
+    const hideUi=force=>{ if(!alive()||scrubbing||(vid.paused&&force!==true)) return; clearTimeout(me.hide); box.classList.add('ui-off'); $('modal').classList.add('idle'); };
+    const showUi=()=>{ if(!alive()) return; clearTimeout(me.hide); box.classList.remove('ui-off'); $('modal').classList.remove('idle'); if(!vid.paused&&!scrubbing) me.hide=setTimeout(()=>hideUi(),HIDE_AFTER); };
     me.show=showUi;
     const paint=()=>{ const d=length(), t=scrubbing ? bar.value/1000*d : vid.currentTime;
       if(!scrubbing) bar.value=d ? t/d*1000 : 0;
@@ -192,18 +192,23 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
     bar.addEventListener('change',()=>{ const d=length(); if(d) vid.currentTime=bar.value/1000*d; scrubbing=false; paint(); showUi(); });
 
     // Touch: one tap shows or hides the controls, a double tap on either side skips 10 seconds.
-    // Mouse: moving shows the controls, a click plays or pauses, a double click toggles full screen.
+    // Mouse: moving shows the controls, a click hides or shows them, a double click toggles full screen.
+    // Only the play button (or the space bar) plays and pauses.
+    let hiddenAt=0, hiddenX=0, hiddenY=0;
+    const flip=e=>{ if(visible()){ hideUi(true); hiddenAt=Date.now(); hiddenX=e.clientX; hiddenY=e.clientY; } else showUi(); };
     tap.addEventListener('click',e=>{
       const touch=e.pointerType ? e.pointerType!=='mouse' : matchMedia('(pointer:coarse)').matches;
-      if(!touch){ toggle(); return; }
+      if(!touch){ flip(e); return; }
       const x=e.offsetX/tap.offsetWidth, side=x<.35?-1:x>.65?1:0, now=Date.now();
       if(side && side===lastSide && now-lastTap<320){ clearTimeout(me.tap); lastTap=now; me.skip(side*SKIP); return; }
       lastTap=now; lastSide=side;
-      const flip=()=>{ if(visible()&&!vid.paused) hideUi(); else showUi(); };
-      clearTimeout(me.tap); if(side) me.tap=setTimeout(flip,250); else flip();
+      clearTimeout(me.tap); if(side) me.tap=setTimeout(()=>flip(e),250); else flip(e);
     });
     tap.addEventListener('dblclick',()=>{ if(matchMedia('(pointer:fine)').matches) isFull()?exitFull():enterFull(); });
-    host.onpointermove=e=>{ if(e.pointerType==='mouse') showUi(); };
+    host.onpointermove=e=>{ if(e.pointerType!=='mouse') return;
+      // right after a click hides the controls, ignore tiny hand movements so they stay hidden
+      if(!visible() && (Date.now()-hiddenAt<600 || Math.hypot(e.clientX-hiddenX,e.clientY-hiddenY)<12)) return;
+      showUi(); };
     host.onpointerleave=e=>{ if(e.pointerType==='mouse') hideUi(); };
     q('.np-ui').addEventListener('focusin',e=>{ if(e.target.matches(':focus-visible')) showUi(); });
 
