@@ -23,3 +23,8 @@ Save a still image in `thumbs/` and set `"thumbnail": "thumbs/<file>.png"` on th
 See `backend/Code.gs` (setup steps are in its header). Deploy it as a Google Apps Script web app on a Google Sheet,
 set a family `PASSCODE`, then paste the web app URL into `EDIT_URL` in `config.js`. Anyone with the passcode can then
 click **Edit details** on a video. Edits are stored in the Sheet and override `videos.json`.
+
+## Our own video player (optional)
+With `API_KEY` set in `config.js`, videos play in the site's own player: controls fade after 2.5 seconds, tap to show or hide them,
+double-tap a side to skip 10 seconds. If a video can't be streamed that way, the Google Drive player is used instead.
+Without a key, the Google Drive player is always used (its controls belong to Google and can't be changed).

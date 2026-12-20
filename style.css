@@ -143,3 +143,70 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:6px;z-index:3
 .btn.play:hover{background:#f2b94f}
 .card:hover .thumb,.card:focus-visible .thumb{box-shadow:0 22px 50px #0009,0 0 0 3px #E8A93B}
 .row h3 .cnt{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;margin-left:0}
+
+/* ---- our own video player (used when config.js has an API_KEY) ---- */
+.native #fsTop,.native #tapZone,.native #fsExit{display:none!important}
+#frameHost{position:relative;overflow:hidden}
+#frameHost video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
+.np-tap{position:absolute;inset:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.np-ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;color:#FBF3E2;background:linear-gradient(#0a0c22cc,#0a0c2266 30%,#0a0c2266 60%,#0a0c22e6);transition:opacity .2s}
+.np-ui button,.np-ui input{pointer-events:auto}
+.ui-off .np-ui{opacity:0}.ui-off .np-ui button,.ui-off .np-ui input{pointer-events:none}
+.native.ui-off{cursor:none}
+.np-title{padding:22px 20px 0 66px;font-family:Fredoka,-apple-system,sans-serif;font-weight:600;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-ui button{background:none;border:0;color:inherit;padding:0;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;border-radius:50%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.np-ui button:focus-visible,.np-bar input:focus-visible{outline:3px solid #E8A93B;outline-offset:2px}
+.np-ui svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.np-ui svg text{font:700 7.5px Arial,sans-serif;fill:currentColor;stroke:none;text-anchor:middle}
+.np-mid{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;gap:clamp(28px,9vw,72px)}
+.np-mid button{width:56px;height:56px}.np-mid svg{width:38px;height:38px}
+.np-mid .big{background:#E8A93B;color:#1E2347;width:64px;height:64px;margin:-4px 0}.np-mid .big svg{width:32px;height:32px;stroke:none}
+.np-bar{display:flex;flex-wrap:wrap;align-items:center;padding:0 12px 4px 16px}
+.np-bar input{flex:0 0 100%;width:100%;height:24px;margin:0;appearance:none;-webkit-appearance:none;background:none;cursor:pointer;touch-action:none}
+.np-bar input::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,#E8A93B var(--p,0%),#FBF3E255 var(--p,0%))}
+.np-bar input::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(90deg,#E8A93B var(--p,0%),#FBF3E255 var(--p,0%))}
+.np-bar input::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;margin-top:-6px;border-radius:50%;background:#E8A93B;border:0}
+.np-bar input::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:#E8A93B;border:0}
+.np-time{flex:1;font-size:.85rem;font-weight:600;font-variant-numeric:tabular-nums}
+.np-flash{position:absolute;top:0;bottom:0;width:38%;display:grid;place-items:center;font-weight:700;color:#FBF3E2;background:#FBF3E226;opacity:0;pointer-events:none;transition:opacity .2s}
+.np-flash.on{opacity:1}.np-flash.l{left:0;border-radius:0 50% 50% 0}.np-flash.r{right:0;border-radius:50% 0 0 50%}
+.np-spin{display:none;position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;border-radius:50%;border:4px solid #FBF3E233;border-top-color:#E8A93B;animation:npspin .9s linear infinite;pointer-events:none}
+.np-wait .np-spin{display:block}
+@keyframes npspin{to{transform:rotate(360deg)}}
+.player.fs .np-ui,.player:fullscreen .np-ui{padding:env(safe-area-inset-top) max(env(safe-area-inset-right),12px) max(env(safe-area-inset-bottom),8px) max(env(safe-area-inset-left),12px)}
+.player.fs .np-title,.player:fullscreen .np-title{padding-left:20px}
+@media (orientation:portrait){.player.fs .np-ui{padding:12px max(env(safe-area-inset-bottom),12px) 12px max(env(safe-area-inset-top),12px)}}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:600px){.np-ui{padding:0 max(env(safe-area-inset-right),12px) max(env(safe-area-inset-bottom),8px) max(env(safe-area-inset-left),12px)}}
+
+/* ---- same retro look in the video window ---- */
+.modal-info h3{font-family:Fredoka,-apple-system,sans-serif;color:#FBF3E2}
+.modal-info h2{color:#FBF3E2}
+#cJump{background:#E8A93B;color:#1E2347}
+.modal-info{position:relative}
+.actions{padding-top:6px;background:linear-gradient(90deg,#E8A93B 0 25%,#D9602F 25% 50%,#FBF3E2 50% 75%,#2F6F7A 75%) top/100% 6px no-repeat}
+
+/* ---- phones: match the desktop look ---- */
+@media (max-width:700px){
+  #nav{padding:calc(14px + env(safe-area-inset-top)) 18px 12px}
+  body::before{height:calc(6px + env(safe-area-inset-top))}
+  #hero{height:76vh;height:76svh;min-height:440px;padding:0 18px 9vh}
+  #hero::after{background:linear-gradient(0deg,#14173a 4%,#14173ab3 45%,#14173a00 75%)}
+  .hero-text{width:100%}
+  .hero-text h1{font-size:clamp(2.6rem,13vw,3.6rem)}
+  .hero-text p{font-size:1rem;margin:10px 0 18px}
+  .hero-text .btn{padding:13px 24px;margin-right:8px}
+  #heroDots{flex-wrap:nowrap;gap:4px;margin-top:20px}
+  #heroDots button,#heroDots button.on{flex:1 1 0;width:auto;min-width:0;height:5px;border-radius:3px}
+  #heroDots button.on{flex-grow:3}
+  main{padding:0 18px 60px;margin-top:-4vh}
+  .row h3{margin-top:22px;font-size:1.45rem}
+  .scroller{gap:14px;padding:14px 18px 20px;margin:0 -18px;scroll-padding-left:18px}
+  .card{width:min(300px,74vw)}
+}
+@media (hover:none){
+  .card:hover,.btn:hover{transform:none}
+  .card:hover .thumb{box-shadow:0 8px 24px #0008}
+  .card:active{transform:scale(.97)}
+}
+@media (max-width:600px){.brand svg{height:48px}#search{flex:0 1 auto;width:116px;max-width:none;font-size:16px}#search:focus,#search:not(:placeholder-shown){width:170px}}
+@media (pointer:coarse){#hint,.pastebox{display:none}}

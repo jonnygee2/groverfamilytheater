@@ -101,7 +101,8 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
     dots.appendChild(b); });
   if (videos.length < 2) dots.hidden = true;
   paintHero(); startHero();
-  $('heroPlay').onclick = $('heroInfo').onclick = () => open(feat());
+  $('heroPlay').onclick = () => open(feat(), true);
+  $('heroInfo').onclick = () => open(feat());
 
   // ---- editing: via the Google Sheet backend (hosted site) or the artifact's own db ----
   let db = null, assets = null, pending = null, cur = null;
@@ -109,9 +110,117 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
   const canEdit = () => remote || !!db;
   function showEditUi(){ if(!cur) return; $('eBtn').hidden = !canEdit() || !$('editBox').hidden; $('hint').hidden = $('eBtn').hidden; }
 
-  function open(v){
-    cur=v; $('editBox').hidden=true; $('eMsg').textContent=''; pending=null; $('ePrev').hidden=true;
+  // ---- players ----
+  // Google Drive's own embedded player: works with no setup, but its controls belong to Google and can't be restyled.
+  function drivePlayer(v){
+    stopNative();
     $('frameHost').innerHTML = `<iframe src="https://drive.google.com/file/d/${v.id}/preview" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe>`;
+  }
+  // Our own player, used when config.js has an API_KEY. Falls back to Drive's player if the file can't be streamed.
+  const HIDE_AFTER = 2500, SKIP = 10;
+  let np = null;
+  function stopNative(){
+    if(!np) return;
+    clearTimeout(np.hide); clearTimeout(np.tap); clearTimeout(np.stall); clearTimeout(np.flash);
+    const vid=np.video; np=null; vid.pause(); vid.removeAttribute('src'); vid.load();
+    $('player').classList.remove('native','ui-off'); $('modal').classList.remove('idle');
+  }
+  const ICON = {
+    play:'<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z" fill="currentColor"/>',
+    pause:'<rect x="5.5" y="4" width="4.5" height="16" rx="1.2" fill="currentColor"/><rect x="14" y="4" width="4.5" height="16" rx="1.2" fill="currentColor"/>',
+    back:'<path d="M4.5 12.5a7.5 7.5 0 1 0 2.6-5.7"/><path d="M7.6 2.8 6.6 7.2l4.4.9"/><text x="12" y="15.6">10</text>',
+    fwd:'<path d="M19.5 12.5a7.5 7.5 0 1 1-2.6-5.7"/><path d="M16.4 2.8l1 4.4-4.4.9"/><text x="12" y="15.6">10</text>',
+    sound:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>',
+    muted:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="m16 9.5 5 5m0-5-5 5"/>',
+    full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    small:'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'
+  };
+  const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+
+  function nativePlayer(v, autoplay){
+    stopNative();
+    const host=$('frameHost'), box=$('player');
+    host.innerHTML = `<video playsinline preload="metadata"></video>
+      <div class="np-tap"></div><div class="np-flash" aria-hidden="true"></div><div class="np-spin" aria-hidden="true"></div>
+      <div class="np-ui">
+        <div class="np-title"></div>
+        <div class="np-mid"><button data-a="back" aria-label="Back 10 seconds">${svg('back')}</button><button data-a="play" class="big" aria-label="Play">${svg('play')}</button><button data-a="fwd" aria-label="Forward 10 seconds">${svg('fwd')}</button></div>
+        <div class="np-bar"><input type="range" min="0" max="1000" step="1" value="0" aria-label="Seek"><span class="np-time">0:00</span><button data-a="mute" aria-label="Mute">${svg('sound')}</button><button data-a="full" aria-label="Full screen">${svg('full')}</button></div>
+      </div>`;
+    const q=s=>host.querySelector(s), vid=q('video'), bar=q('input'), time=q('.np-time'), tap=q('.np-tap'), flash=q('.np-flash');
+    const me=np={video:vid};
+    const btn=n=>host.querySelector(`[data-a="${n}"]`);
+    const alive=()=>np===me;
+    let scrubbing=false, lastTap=0, lastSide=0;
+    box.classList.add('native'); q('.np-title').textContent=v.title+(v.year?' · '+v.year:'');
+    vid.poster=thumb(v,1600);
+
+    const length=()=>isFinite(vid.duration)&&vid.duration>0 ? vid.duration : (v.duration||0);
+    const visible=()=>!box.classList.contains('ui-off');
+    const hideUi=()=>{ if(!alive()||vid.paused||scrubbing) return; box.classList.add('ui-off'); $('modal').classList.add('idle'); };
+    const showUi=()=>{ if(!alive()) return; clearTimeout(me.hide); box.classList.remove('ui-off'); $('modal').classList.remove('idle'); if(!vid.paused&&!scrubbing) me.hide=setTimeout(hideUi,HIDE_AFTER); };
+    me.show=showUi;
+    const paint=()=>{ const d=length(), t=scrubbing ? bar.value/1000*d : vid.currentTime;
+      if(!scrubbing) bar.value=d ? t/d*1000 : 0;
+      bar.style.setProperty('--p',(d?t/d*100:0)+'%'); bar.setAttribute('aria-valuetext',clock(t)+' of '+clock(d));
+      time.textContent=clock(t)+' / '+clock(d); };
+    const fallback=()=>{ if(alive()) drivePlayer(v); };
+    const play=()=>{ const p=vid.play(); if(p) p.catch(e=>{ if(alive() && e.name==='NotSupportedError') fallback(); }); };
+    const toggle=()=>{ vid.paused ? play() : vid.pause(); };
+    const skip=s=>{ const d=length(); vid.currentTime=Math.max(0,Math.min(d?d-.5:0,vid.currentTime+s)); paint(); };
+    const ripple=s=>{ flash.textContent=(s<0?'« ':'')+SKIP+' seconds'+(s>0?' »':''); flash.className='np-flash on '+(s<0?'l':'r'); clearTimeout(me.flash); me.flash=setTimeout(()=>flash.className='np-flash',500); };
+    me.toggle=toggle; me.skip=s=>{ skip(s); ripple(s); }; me.mute=()=>{ vid.muted=!vid.muted; };
+    me.paintFull=()=>{ const f=isFull(), b=btn('full'); b.innerHTML=svg(f?'small':'full'); b.setAttribute('aria-label',f?'Exit full screen':'Full screen'); };
+
+    const loading=on=>box.classList.toggle('np-wait',on);
+    loading(false);
+    vid.addEventListener('play',()=>{ btn('play').innerHTML=svg('pause'); btn('play').setAttribute('aria-label','Pause'); showUi();
+      if(vid.readyState<1){ clearTimeout(me.stall); me.stall=setTimeout(()=>{ if(alive()&&vid.readyState<1) fallback(); },20000); } });
+    vid.addEventListener('pause',()=>{ btn('play').innerHTML=svg('play'); btn('play').setAttribute('aria-label','Play'); showUi(); });
+    vid.addEventListener('waiting',()=>loading(true));
+    ['playing','canplay','seeked','pause'].forEach(e=>vid.addEventListener(e,()=>loading(false)));
+    ['timeupdate','durationchange','seeked'].forEach(e=>vid.addEventListener(e,paint));
+    vid.addEventListener('volumechange',()=>{ const b=btn('mute'); b.innerHTML=svg(vid.muted?'muted':'sound'); b.setAttribute('aria-label',vid.muted?'Unmute':'Mute'); });
+    vid.addEventListener('error',fallback);
+
+    btn('play').onclick=toggle;
+    btn('back').onclick=()=>{ skip(-SKIP); showUi(); };
+    btn('fwd').onclick=()=>{ skip(SKIP); showUi(); };
+    btn('mute').onclick=()=>{ me.mute(); showUi(); };
+    btn('full').onclick=()=>{ isFull()?exitFull():enterFull(); showUi(); };
+    bar.addEventListener('input',()=>{ scrubbing=true; showUi(); paint(); });
+    bar.addEventListener('change',()=>{ const d=length(); if(d) vid.currentTime=bar.value/1000*d; scrubbing=false; paint(); showUi(); });
+
+    // Touch: one tap shows or hides the controls, a double tap on either side skips 10 seconds.
+    // Mouse: moving shows the controls, a click plays or pauses, a double click toggles full screen.
+    tap.addEventListener('click',e=>{
+      const touch=e.pointerType ? e.pointerType!=='mouse' : matchMedia('(pointer:coarse)').matches;
+      if(!touch){ toggle(); return; }
+      const x=e.offsetX/tap.offsetWidth, side=x<.35?-1:x>.65?1:0, now=Date.now();
+      if(side && side===lastSide && now-lastTap<320){ clearTimeout(me.tap); lastTap=now; me.skip(side*SKIP); return; }
+      lastTap=now; lastSide=side;
+      const flip=()=>{ if(visible()&&!vid.paused) hideUi(); else showUi(); };
+      clearTimeout(me.tap); if(side) me.tap=setTimeout(flip,250); else flip();
+    });
+    tap.addEventListener('dblclick',()=>{ if(matchMedia('(pointer:fine)').matches) isFull()?exitFull():enterFull(); });
+    host.onpointermove=e=>{ if(e.pointerType==='mouse') showUi(); };
+    host.onpointerleave=e=>{ if(e.pointerType==='mouse') hideUi(); };
+    q('.np-ui').addEventListener('focusin',e=>{ if(e.target.matches(':focus-visible')) showUi(); });
+
+    vid.src=`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(v.id)}?alt=media&key=${encodeURIComponent(C.API_KEY)}`;
+    paint(); showUi(); if(autoplay) play();
+  }
+  document.addEventListener('keydown',e=>{
+    if(!np || e.ctrlKey||e.metaKey||e.altKey || e.target.closest('input,textarea,select,audio,button')) return;
+    const k=e.key.toLowerCase();
+    if(k===' '||k==='k') np.toggle(); else if(k==='arrowleft') np.skip(-SKIP); else if(k==='arrowright') np.skip(SKIP);
+    else if(k==='m') np.mute(); else if(k==='f') isFull()?exitFull():enterFull(); else return;
+    e.preventDefault(); np.show();
+  });
+
+  function open(v, autoplay){
+    cur=v; $('editBox').hidden=true; $('eMsg').textContent=''; pending=null; $('ePrev').hidden=true;
+    if (C.API_KEY) nativePlayer(v, autoplay); else drivePlayer(v);
     $('mTitle').textContent = v.title; $('mMeta').textContent = meta(v);
     $('mDesc').textContent = v.description||'';
     $('modal').hidden = false; document.body.style.overflow='hidden'; showEditUi(); showComments(); showTalks(); wake();
@@ -342,7 +451,8 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
   const inFull = () => isFull() || (landscapePhone.matches && !$('modal').hidden);
   let idleTimer = null;
   function wake(){
-    clearTimeout(idleTimer); $('modal').classList.remove('idle');
+    clearTimeout(idleTimer); if (np) { np.paintFull(); np.show(); return; }
+    $('modal').classList.remove('idle');
     if (inFull()) idleTimer = setTimeout(()=> $('modal').classList.add('idle'), 3000);
   }
   ['pointerdown','pointermove'].forEach(ev => $('tapZone').addEventListener(ev, wake));
@@ -353,7 +463,7 @@ window.addEventListener('unhandledrejection', () => { const st=document.getEleme
   enterFull = async function(){ await _enter(); wake(); };
   exitFull = function(){ _exit(); wake(); };
 
-  function close(){ exitFull(); resetTalkUi(); document.querySelectorAll("#tList audio").forEach(a=>a.pause()); cur=null; $('modal').hidden = true; $('frameHost').innerHTML=''; document.body.style.overflow=''; }
+  function close(){ exitFull(); resetTalkUi(); document.querySelectorAll("#tList audio").forEach(a=>a.pause()); cur=null; stopNative(); $('modal').hidden = true; $('frameHost').innerHTML=''; document.body.style.overflow=''; }
   $('close').onclick = close;
   $('modal').onclick = e => { if(e.target.id==='modal') close(); };
   document.addEventListener('keydown', e => { if(e.key==='Escape') close(); });
